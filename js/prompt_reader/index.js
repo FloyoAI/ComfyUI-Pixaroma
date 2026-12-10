@@ -10,7 +10,7 @@
 // reload and Vue tab switching (CLAUDE.md Vue Compat #9, Preview Pattern #4).
 
 import { app } from "../../../scripts/app.js";
-import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
+import { pixApiUrl, pixAsset, pixUpload } from "../shared/api_url.mjs";
 import { BRAND, applyAdaptiveCanvasOnly,
   installCanvasZoomPassthrough, installNodeAccent, registerNodeAccent,
 } from "../shared/index.mjs";
@@ -358,7 +358,7 @@ async function uploadImage(node, file, hintName = null) {
   } else {
     form.append("image", file);
   }
-  const resp = await fetch(pixApiUrl("/upload/image"), { method: "POST", body: form });
+  const resp = await pixUpload(form);
   if (!resp.ok) {
     const t = await resp.text().catch(() => "");
     throw new Error(`Upload failed (${resp.status}): ${t || resp.statusText}`);

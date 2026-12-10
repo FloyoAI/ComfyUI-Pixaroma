@@ -36,6 +36,15 @@
 import { api } from "../../../scripts/api.js";
 
 /**
+ * Floyo: send an upload through api.fetchApi, so the host stores the file
+ * (Floyo routes /upload/image to its own file storage, a raw fetch skips that).
+ * @param {FormData} body
+ */
+export function pixUpload(body) {
+  return api.fetchApi("/upload/image", { method: "POST", body });
+}
+
+/**
  * Absolute-safe URL for a ComfyUI or Pixaroma route.
  * @param {string} route e.g. "/view?filename=x.png&type=output" or "/pixaroma/api/version"
  * @returns {string} the same route, prefixed for this deployment

@@ -493,7 +493,7 @@ async def pixaroma_sounds(request):
         return web.json_response({"sounds": []})
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/krea_lora/inspect")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/krea_lora/inspect")
 async def krea_lora_inspect(request):
     """Detection info for the Krea LoRA Converter node's live readout.
 
@@ -507,7 +507,7 @@ async def krea_lora_inspect(request):
         return web.json_response({"ok": False, "message": "Inspect failed: {}".format(exc)})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/krea_lora/convert")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/krea_lora/convert")
 async def krea_lora_convert(request):
     """Convert a fal Krea 2 LoRA to ComfyUI format (the node's Convert button)."""
     try:
@@ -1078,7 +1078,7 @@ async def _read_small_field(field, limit):
     return buf.decode("utf-8", "replace").strip()
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/audio_studio/sysinfo")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/audio_studio/sysinfo")
 async def audio_studio_sysinfo(request):
     """Report total + currently-available system RAM so the editor can show
     a live "this render needs ~X GB" estimate. Mirrors the safety check in
@@ -1443,7 +1443,7 @@ async def remove_bg_info(request):
     return web.json_response(info)
 
 
-@PromptServer.instance.routes.post("/pixaroma/remove_bg")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/remove_bg")
 async def remove_bg(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -1637,7 +1637,7 @@ def _resolve_preview_frame(frame):
     return path
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/save3d/save_now")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/save3d/save_now")
 async def api_save3d_save_now(request):
     """Save 3D Pixaroma's Save now: copy the last Preview run's file into the
     node's save folder without running the workflow again.
@@ -2048,7 +2048,7 @@ def _lif_list_files(real, recursive):
     return files
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/load_images_folder/list")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/load_images_folder/list")
 async def api_lif_list(request):
     """List image files in a folder. ?path=<folder>&recursive=0|1
     Returns {ok, folder, files:[{file, name, size, mtime}]} (file = path
@@ -2115,7 +2115,7 @@ def _lif_make_thumb(full):
     return buf.getvalue()
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/load_images_folder/thumb")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/load_images_folder/thumb")
 async def api_lif_thumb(request):
     """Serve a small JPEG thumbnail for one image. ?path=<folder>&file=<rel>"""
     folder = request.query.get("path", "")
@@ -2214,7 +2214,7 @@ def _cr_review_items(real):
     return items, truncated, orphans
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/caption_review/list")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/caption_review/list")
 async def api_caption_review_list(request):
     """?path=<folder> -> {ok, folder, items:[{file, name, stem, mtime, caption,
     has_caption, caption_file, save_stem, read_only, too_big}], truncated, orphans}."""
@@ -2234,7 +2234,7 @@ async def api_caption_review_list(request):
     )
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/load_images_folder/browse")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/load_images_folder/browse")
 async def api_lif_browse(request):
     """Navigate the server filesystem for the in-app folder picker, WITHIN the
     approved folders only. ?path=<dir> (empty = list the approved roots).
@@ -2438,7 +2438,7 @@ def _lif_native_folder_dialog(start_path=""):
             pass
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/load_images_folder/pick_native")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/load_images_folder/pick_native")
 async def api_lif_pick_native(request):
     """Pop the native OS folder dialog on the ComfyUI host; return the chosen path.
     {ok:true, path} on pick; {ok:false, cancelled} on cancel; {ok:false,
@@ -2488,7 +2488,7 @@ async def api_lif_pick_native(request):
         return web.json_response({"ok": False, "message": str(e)})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/load_image/import")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/load_image/import")
 async def api_load_image_import(request):
     """Load Image Pixaroma + Mini: take one picture from an approved folder.
 
@@ -2586,7 +2586,7 @@ async def api_save_video_file(request):
     return web.FileResponse(path, headers={"Content-Type": ct})
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/save_image/next_counter")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/save_image/next_counter")
 async def api_save_image_next_counter(request):
     """Next %counter% value for the node's live 'Will save as' preview.
 
@@ -2667,7 +2667,7 @@ async def api_save_image_next_counter(request):
         )
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/save_image/open_folder")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/save_image/open_folder")
 async def api_save_image_open_folder(request):
     """Open the OS file explorer at the node's save folder, IF that folder is
     approved. Local-install QoL; the path is resolved the same way the save
@@ -2718,7 +2718,7 @@ async def api_save_image_open_folder(request):
         return web.json_response({"ok": False, "message": str(e)})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/save_image/save_now")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/save_image/save_now")
 async def api_save_image_save_now(request):
     """Save Image Pixaroma's Save now: write the pictures the last Preview run
     showed into the node's save folder, without running the workflow again.
@@ -2814,14 +2814,14 @@ def _civitai_public_account(acc):
     }
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/civitai/account")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/civitai/account")
 async def api_civitai_account_get(request):
     """Whether a key is configured, and the two lookup preferences. Never the key."""
     return web.json_response(_civitai_public_account(_civitai_account()),
                              headers={"Cache-Control": "no-store"})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/civitai/account")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/civitai/account")
 async def api_civitai_account_set(request):
     """Set the key and/or the preferences. An absent field is left alone; `key: ""`
     clears the key. Answers with the same public shape, so the panel repaints from
@@ -2962,7 +2962,7 @@ async def api_lora_thumb(request):
     return web.FileResponse(prev, headers={"Cache-Control": "public, max-age=3600"})
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/lora/civitai")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/lora/civitai")
 async def api_lora_civitai(request):
     """OPTIONAL online lookup (only when the user clicks the Civitai button).
 
@@ -3213,7 +3213,7 @@ def _lora_preview_path_checked(name):
 _LORA_PREVIEW_MAX_BYTES = 4 * 1024 * 1024
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/lora/preview")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/lora/preview")
 async def api_lora_preview_set(request):
     """Store the user's own preview picture for one LoRA. POST {name, dataUrl}.
 
@@ -3270,7 +3270,7 @@ async def api_lora_preview_set(request):
     return web.json_response({"ok": True, "v": _lora_custom_preview_version(folder, name)})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/lora/preview_delete")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/lora/preview_delete")
 async def api_lora_preview_delete(request):
     """Remove the user's own preview so the automatic picture comes back. POST {name}.
 
@@ -3297,7 +3297,7 @@ async def api_lora_preview_delete(request):
     return web.json_response({"ok": True, "removed": bool(removed)})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/lora/custom_triggers")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/lora/custom_triggers")
 async def api_lora_custom_triggers(request):
     """Save the user's own trigger words for one LoRA. POST {name, words}.
 
@@ -3329,7 +3329,7 @@ async def api_lora_custom_triggers(request):
     return web.json_response({"ok": True, "words": stored})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/lora/civitai_delete")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/lora/civitai_delete")
 async def api_lora_civitai_delete(request):
     """Delete the cached Civitai sidecar (<base>.civitai.info) next to the LoRA, so the
     info reverts to the file's own words. POST {name}. Path-guarded to the loras dirs;
@@ -3502,7 +3502,7 @@ def _wf_build_payload(root, cache_path, registered):
     }
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/workflows/index")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/workflows/index")
 async def api_workflows_index(request):
     """Everything the browser needs to draw itself, in one request."""
     root = _wf_root(request)
@@ -3544,7 +3544,7 @@ _WF_META_LISTS = ("folderOrder", "folderExpanded")
 _WF_META_LOCK = asyncio.Lock()
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/workflows/meta")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/workflows/meta")
 async def api_workflows_meta_get(request):
     # This GET can WRITE - it migrates old embedded covers and forgets ones
     # whose picture has gone - so it takes the same lock as the POST. Without
@@ -3584,7 +3584,7 @@ def _wf_read_and_heal_meta(request):
     return data
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/workflows/meta")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/workflows/meta")
 async def api_workflows_meta_post(request):
     """Merges rather than replaces, key by key. Two panels open at once must not
     be able to wipe each other's notes."""
@@ -3682,7 +3682,7 @@ def _wf_apply_meta_patch(request, patch):
     return web.json_response({"ok": ok, "meta": data})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/workflows/folder")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/workflows/folder")
 async def api_workflows_folder(request):
     """Create, rename or delete a folder. Core has no API for this; workflow
     FILES are never touched here - those go through ComfyUI's own store."""
@@ -3747,7 +3747,7 @@ async def api_workflows_folder(request):
     return web.json_response({"ok": False, "message": "Unknown action."})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/workflows/reveal")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/workflows/reveal")
 async def api_workflows_reveal(request):
     """Open the OS file explorer at a workflow's folder. Same trust level as the
     Save Image reveal: the server IS the user's machine - which is now enforced
@@ -3950,7 +3950,7 @@ def _wf_migrate_embedded_covers(request, data):
     return changed
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/workflows/cover")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/workflows/cover")
 async def api_workflows_cover_set(request):
     """Store a hand-picked cover as a real file and point the sidecar at it."""
     try:
@@ -4066,7 +4066,7 @@ def _wf_record_cover(request, rel, name):
     return web.json_response({"ok": True, "file": name, "v": version})
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/workflows/cover/{name}")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/workflows/cover/{name}")
 async def api_workflows_cover_get(request):
     name = request.match_info.get("name", "")
     # The name is ours (a hex digest plus .jpg), so anything else is not one of
@@ -4156,7 +4156,7 @@ _AUDIO_MAX_DEPTH = 6      # how many folders deep to look under input/
 _AUDIO_MAX_FILES = 2000   # a picker is unusable long before this; the cap is a stop, not a budget
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/load_audio/list")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/load_audio/list")
 async def api_load_audio_list(request):
     """Sound files sitting in ComfyUI's input folder, INCLUDING subfolders.
 
@@ -4270,7 +4270,7 @@ async def api_video_prompt_formulas(request):
     return web.json_response(out, headers=_vp_no_store())
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/video_prompt/formula")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/video_prompt/formula")
 async def api_video_prompt_save_formula(request):
     try:
         data = await request.json()
@@ -4295,7 +4295,7 @@ async def api_video_prompt_save_formula(request):
     return web.json_response({"ok": bool(ok)}, headers=_vp_no_store())
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/video_prompt/durations")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/video_prompt/durations")
 async def api_video_prompt_save_durations(request):
     try:
         data = await request.json()
@@ -4331,7 +4331,7 @@ async def api_video_prompt_save_durations(request):
     return web.json_response({"ok": bool(ok)}, headers=_vp_no_store())
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/video_prompt/reset")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/video_prompt/reset")
 async def api_video_prompt_reset(request):
     """Delete the user's override so the shipped formula is used again."""
     try:
@@ -4433,7 +4433,7 @@ async def api_ai_prompt_presets(request):
         )
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/ai_prompt/presets/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/ai_prompt/presets/save")
 async def api_ai_prompt_preset_save(request):
     try:
         data = await request.json()
@@ -4447,7 +4447,7 @@ async def api_ai_prompt_preset_save(request):
                              headers=_vp_no_store())
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/ai_prompt/presets/delete")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/ai_prompt/presets/delete")
 async def api_ai_prompt_preset_delete(request):
     """Deletes one of the USER's presets only - the shipped file is read-only."""
     try:
@@ -4484,7 +4484,7 @@ async def api_ai_prompt_preset_delete(request):
 _SAVE_TEXT_MAX_BYTES = 5 * 1024 * 1024
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/save_text/write")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/save_text/write")
 async def api_save_text_write(request):
     """Write Save Text Pixaroma's collected buffer to a .txt file.
 
@@ -4760,7 +4760,7 @@ async def api_music_prompt_presets(request):
         )
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/music_prompt/presets/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/music_prompt/presets/save")
 async def api_music_prompt_presets_save(request):
     try:
         data = await request.json()
@@ -4773,7 +4773,7 @@ async def api_music_prompt_presets_save(request):
         return web.json_response({"ok": False, "message": str(e)})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/music_prompt/presets/delete")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/music_prompt/presets/delete")
 async def api_music_prompt_presets_delete(request):
     try:
         data = await request.json()
@@ -4963,7 +4963,7 @@ def _pix_mon_devices():
     return out
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/monitor/stats")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/monitor/stats")
 async def api_monitor_stats(request):
     from .nodes._monitor_helpers import gpu_extras_for, parse_visible_devices, pct
 
