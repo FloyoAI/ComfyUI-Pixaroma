@@ -47,7 +47,7 @@ const BTN_H = 26;
 const BTN_GAP = 6;
 const BTN_MIN_W = 70;
 const BTN_MAX_W = 160;
-const BTN_COUNT = 3; // FLOYO: Save Output removed (it wrote on the shared server)
+const BTN_COUNT = 2; // FLOYO: Save Output and Save Disk removed (see the labels below)
 const STRIP_V_PAD = 6;              // vertical padding inside the button strip
 const SIDE_PAD = 8;                 // side margin inside the widget strip
 
@@ -224,8 +224,10 @@ function computeButtonRects(widgetWidth, stripY) {
   const totalW = btnW * BTN_COUNT + gap * (BTN_COUNT - 1);
   const x0 = Math.max(SIDE_PAD, (widgetWidth - totalW) / 2);
   const y = stripY + STRIP_V_PAD;
+  // FLOYO: Save Output wrote on the shared server, and Save Disk asks the
+  // server for a run's frame, which lives in Floyo's storage instead. Copy and
+  // Open work from the picture the browser already shows.
   const labels = [
-    { id: "disk",   label: "Save Disk" },
     { id: "copy",   label: "Copy" },
     { id: "open",   label: "Open" },
   ];
@@ -1251,8 +1253,7 @@ function createButtonsDOMWidget(node) {
   installNodeAccent(node, root);   // the buttons follow this node's accent colour
   const row = document.createElement("div");
   row.className = "pix-pv-btns-row";
-  const defs = [
-    ["Save Disk", saveToDisk],
+  const defs = [ // FLOYO: no Save Output / Save Disk, see the canvas labels
     ["Copy", copyToClipboard],
     ["Open", openInNewTab],
   ];

@@ -722,7 +722,7 @@ def _embed_workflow_metadata(workflow, prompt) -> PngInfo:
 # any new json route; `or {}` alone is not enough.
 # Harness: D:\Claude Tests\_json_body_guard_test.py
 
-@PromptServer.instance.routes.post("/pixaroma/api/layer/upload")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/layer/upload")
 async def upload_raw_layer(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -745,7 +745,7 @@ async def upload_raw_layer(request):
     return web.json_response({"path": relative_path})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/project/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/project/save")
 async def save_project(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -768,7 +768,7 @@ async def save_project(request):
     return web.json_response({"status": "success", "composite_path": relative_path})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/paint/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/paint/save")
 async def save_paint_composite(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -791,7 +791,7 @@ async def save_paint_composite(request):
     return web.json_response({"status": "success", "composite_path": relative_path})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/3d/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/3d/save")
 async def save_3d_render(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -814,7 +814,7 @@ async def save_3d_render(request):
     return web.json_response({"status": "success", "composite_path": relative_path})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/3d/model_upload")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/3d/model_upload")
 async def save_3d_model_upload(request):
     """Accepts a base64 GLB/GLTF/OBJ upload and stores it under
     input/pixaroma/<project_id>/models/<sha1>.<ext>. Returns the
@@ -874,7 +874,7 @@ async def save_3d_model_upload(request):
     )
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/3d/bg_upload")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/3d/bg_upload")
 async def save_3d_bg_image(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -959,7 +959,7 @@ def _crop_prune(prefix, project_id, keep=_CROP_KEEP_PER_PROJECT):
         pass
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/crop/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/crop/save")
 async def save_crop_composite(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -978,7 +978,7 @@ async def save_crop_composite(request):
     return web.json_response({"status": "success", "composite_path": relative_path})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/crop/upload_src")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/crop/upload_src")
 async def upload_crop_source(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -1001,7 +1001,7 @@ async def upload_crop_source(request):
 # Inpaint Crop Pixaroma — source + painted-mask upload
 # ────────────────────────────────────────────────────────────
 
-@PromptServer.instance.routes.post("/pixaroma/api/inpaint/upload_src")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/inpaint/upload_src")
 async def upload_inpaint_source(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -1026,7 +1026,7 @@ async def upload_inpaint_source(request):
     return web.json_response({"status": "success", "path": relative_path})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/inpaint/save_mask")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/inpaint/save_mask")
 async def save_inpaint_mask(request):
     data = await request.json()
     if not isinstance(data, dict):
@@ -1096,7 +1096,7 @@ async def audio_studio_sysinfo(request):
     return web.json_response(info)
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/audio_studio/upload")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/audio_studio/upload")
 async def audio_studio_upload(request):
     reader = await request.multipart()
 
@@ -1229,7 +1229,7 @@ _LOAD_VIDEO_MAX_BYTES = 1024 * 1024 * 1024  # 1 GB
 # copies of the same list - one source now, in the module that has tests.
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/load_video/upload")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/load_video/upload")
 async def load_video_upload(request):
     """Save an uploaded video into ComfyUI's input/ root (like native uploads)
     so the Load Video node lists it by its plain name and any other node can
@@ -1666,7 +1666,7 @@ async def api_save3d_save_now(request):
     return web.json_response({"ok": True, **info})
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/preview/prepare")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/preview/prepare")
 async def api_preview_prepare(request):
     """Embed workflow metadata into a PNG and return it alongside an
     auto-incremented suggested filename for Save-to-Disk.
@@ -1762,7 +1762,7 @@ async def api_preview_prepare(request):
     })
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/xy_plot/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/xy_plot/save")
 async def api_xy_plot_save(request):
     """Save an XY Plot grid (already written to temp/ during the plot) to
     output/ with embedded workflow metadata. Optionally also write each
@@ -1865,7 +1865,7 @@ async def api_xy_plot_save(request):
     })
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/xy_plot/render_full")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/xy_plot/render_full")
 async def api_xy_plot_render_full(request):
     """Return the XY Plot grid re-assembled at the requested resolution as PNG
     bytes, for the browser's Save Disk button (which downloads to the user's
@@ -1906,7 +1906,7 @@ async def api_xy_plot_render_full(request):
     return web.Response(body=buf.getvalue(), content_type="image/png")
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/xy_plot/restyle")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/xy_plot/restyle")
 async def api_xy_plot_restyle(request):
     """Re-render the current XY Plot grid with a new color theme, without
     re-running the workflow (the cells are cached server-side). Used for the

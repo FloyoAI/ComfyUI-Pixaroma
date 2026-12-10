@@ -107,7 +107,9 @@ export function buildPauseWidget(node, callbacks) {
   btnSaveOut.className = "pix-pi-btn";
   btnSaveOut.textContent = "Save Output";
   btnSaveOut.title = "Save the previewed image to ComfyUI's output folder";
-  floyoHide(btnSaveOut); // FLOYO: Save Output wrote on the shared server
+  // FLOYO: Save Output wrote on the shared server; Save Disk asks the server
+  // for a frame that lives in Floyo's storage. Copy and Open still work.
+  floyoHide(btnSaveOut, btnSaveDisk);
   const btnOpen = document.createElement("button");
   btnOpen.className = "pix-pi-btn";
   btnOpen.textContent = "Open";

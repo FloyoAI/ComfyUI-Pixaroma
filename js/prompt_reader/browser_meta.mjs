@@ -256,7 +256,10 @@ export async function extractPromptInBrowser(filename) {
   try {
     const resp = await fetch(pixApiUrl("/pixaroma/api/prompt_reader/extract_chunks"), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      // text/plain, not application/json: Floyo's dispatcher reads a JSON body
+      // before it proxies the request, so a JSON POST to a pack route never
+      // arrives. aiohttp's request.json() does not check the content type.
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
       body: JSON.stringify({ chunks: send }),
     });
     if (!resp.ok) return { found: false, message: `Server error (${resp.status})` };

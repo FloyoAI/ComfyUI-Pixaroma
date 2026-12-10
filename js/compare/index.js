@@ -146,16 +146,16 @@ function row2Mid(node, W) {
 // They act on the CURRENTLY SHOWN image. Hidden in comparison modes, where the
 // middle is the mode hint / opacity slider instead.
 function utilBtnRects(node, W) {
-  // FLOYO: two buttons, Save to disk and Copy. Save to output wrote on the
-  // shared server and is gone; saveRect() is an empty rect nothing can hit.
+  // FLOYO: one button, Copy. Save to output wrote on the shared server, and
+  // Save to disk asks the server for a frame that lives in Floyo's storage;
+  // diskRect() and saveRect() are empty rects nothing can hit.
   const mid = row2Mid(node, W);
-  const bw = Math.floor((mid.w - BTN_GAP) / 2);
-  return [0, 1].map((i) => ({ x: mid.x + i * (bw + BTN_GAP), y: ROW2_Y, w: bw, h: BTN_H }));
+  return [{ x: mid.x, y: ROW2_Y, w: mid.w, h: BTN_H }];
 }
 // Left -> right: Save to disk · Save to output · Copy image.
-function diskRect(node, W) { return utilBtnRects(node, W)[0]; }
+function diskRect(node, W) { return { x: -1e6, y: -1e6, w: 0, h: 0 }; } // FLOYO
 function saveRect(node, W) { return { x: -1e6, y: -1e6, w: 0, h: 0 }; } // FLOYO
-function copyRect(node, W) { return utilBtnRects(node, W)[1]; }
+function copyRect(node, W) { return utilBtnRects(node, W)[0]; }
 // Opacity-slider track geometry, derived from the MIDDLE zone so the size labels
 // on the flanks always have room. The hit-test (cmpDown/cmpMove) computes this
 // on demand instead of reading a value stashed during the last paint — important
@@ -794,7 +794,7 @@ function paintCompare(ctx, node, W, H, mouse) {
     const fk = node._cmpFlashKey;
     const ft = node._cmpFlashText;
     const dR = diskRect(node, W), sR = saveRect(node, W), cR = copyRect(node, W);
-    paintUtilBtn(ctx, dR, fk === "disk" ? ft : `Save D${which}`, hov(dR), fk === "disk");
+    if (dR.w > 0) paintUtilBtn(ctx, dR, fk === "disk" ? ft : `Save D${which}`, hov(dR), fk === "disk"); // FLOYO
     if (sR.w > 0) paintUtilBtn(ctx, sR, fk === "save" ? ft : `Save O${which}`, hov(sR), fk === "save"); // FLOYO
     paintUtilBtn(ctx, cR, fk === "copy" ? ft : `Copy ${which}`, hov(cR), fk === "copy");
   }
