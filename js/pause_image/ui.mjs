@@ -6,6 +6,7 @@
 // remaining height at the bottom.
 import { BRAND } from "../shared/utils.mjs";
 import { pixApiUrl } from "../shared/api_url.mjs";
+import { floyoHide } from "../shared/floyo.mjs";
 import { ACC_HOVER } from "../shared/node_settings.mjs";
 import { getState } from "./state.mjs";
 
@@ -106,6 +107,7 @@ export function buildPauseWidget(node, callbacks) {
   btnSaveOut.className = "pix-pi-btn";
   btnSaveOut.textContent = "Save Output";
   btnSaveOut.title = "Save the previewed image to ComfyUI's output folder";
+  floyoHide(btnSaveOut); // FLOYO: Save Output wrote on the shared server
   const btnOpen = document.createElement("button");
   btnOpen.className = "pix-pi-btn";
   btnOpen.textContent = "Open";

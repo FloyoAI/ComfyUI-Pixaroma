@@ -506,44 +506,11 @@ def folder_allowed(path: str, follow_links: bool = False) -> bool:
 # help all say the same thing, and so it names the fix rather than just saying
 # no - a bare "denied" would read as a bug to someone whose workflow just broke.
 def denied_message(path: str) -> str:
-    """Explain the refusal AND how to resolve it, leading with whichever route
-    is actually available on this host.
-
-    On a headless install (Docker, Colab, a remote box) there is no folder
-    dialog, so "click Browse" is impossible advice and telling someone that
-    first is worse than useless - the config file is their only route
-    (round-3 review finding 12).
-
-    2026-10-09 rewrite (the user: "it was hard for me to understand what it was
-    and the steps"): one step per line, and it speaks to BOTH people who meet
-    it - someone who downloaded a workflow whose folder is not on their PC (the
-    common case: pick a folder of your own) and someone whose own folder is not
-    approved yet (pick it once). The old text glued the headless sentence onto
-    the dialog one ("Headless install with no dialog? No folder dialog on this
-    machine...") and only ever said "approve THIS folder".
-    """
-    if dialog_available():
-        # the last step covers a ComfyUI used from ANOTHER computer (--listen, a service): Browse
-        # then opens its window on the ComfyUI PC's screen (review round 1, 2026-10-09)
-        steps = (
-            "  - Workflow from someone else? Their folder is not on your PC: click Browse "
-            "on the node and pick a folder of your own.\n"
-            "  - Your own folder? Click Browse and pick it once. After that it always works.\n"
-            "  - No folder window opens (ComfyUI runs on another computer)? Add the folder to "
-            "\"folders\" in\n"
-            "    {config}\n"
-        ).format(config=_config_path())
-    else:
-        steps = (
-            "  - Workflow from someone else? Their folder is not on your PC: type the path "
-            "of a folder of your own inside ComfyUI's input or output folder.\n"
-            "  - Your own folder somewhere else? This install has no folder dialog, so allow "
-            "it by hand: add it to \"folders\" (or set \"allow_any\": true) in\n"
-            "    {config}\n"
-        ).format(config=_config_path())
+    """FLOYO: files are saved into your Floyo outputs, so the fix is always the
+    same: leave the folder empty, or type a subfolder name."""
     return (
-        "[Pixaroma] This folder is not approved on this PC, so it was not used:\n"
-        "  {path}\n".format(path=path)
-        + steps
-        + "  ComfyUI's own input, output and temp folders always work."
+        "[Pixaroma] This folder cannot be used here, so it was not used:\n"
+        "  {path}\n"
+        "  Files are saved into your outputs. Leave the folder empty, or type a "
+        "subfolder name such as portraits.".format(path=path)
     )

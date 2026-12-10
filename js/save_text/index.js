@@ -7,6 +7,7 @@
 // Because there is no hidden state input there is deliberately NO
 // app.graphToPrompt hook here - nothing of ours needs to reach Python.
 
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
 import { pixApiUrl } from "../shared/api_url.mjs";
@@ -357,6 +358,9 @@ function saveToFile(node, opts = {}) {
 async function saveToFileNow(node, { quiet } = {}) {
   const ui = uiOf(node);
   if (!ui) return false;
+  // FLOYO: the run already wrote this entry into your outputs; there is no
+  // browser write route on a shared server.
+  if (FLOYO_SHARED_SERVER) return false;
   const st = readState(node);
   const buf = readBuffer(node);
   if (!buf.trim() && !st.currentFile) return false; // nothing worth a file yet
@@ -922,6 +926,8 @@ function expectedEachFile(name) {
 // write (#4). Never touches currentFile, the buffer or the dirty flag: those
 // belong to the list file only.
 function saveEachFile(node, name, text) {
+  // FLOYO: the run writes its .txt into your outputs (see saveToFileNow).
+  if (FLOYO_SHARED_SERVER) return Promise.resolve({ ok: true, file: "" });
   return queueOnNode(node, "_pixStxSaveChain", async () => {
     const st = readState(node);
     try {

@@ -47,7 +47,7 @@ const BTN_H = 26;
 const BTN_GAP = 6;
 const BTN_MIN_W = 70;
 const BTN_MAX_W = 160;
-const BTN_COUNT = 4;
+const BTN_COUNT = 3; // FLOYO: Save Output removed (it wrote on the shared server)
 const STRIP_V_PAD = 6;              // vertical padding inside the button strip
 const SIDE_PAD = 8;                 // side margin inside the widget strip
 
@@ -226,7 +226,6 @@ function computeButtonRects(widgetWidth, stripY) {
   const y = stripY + STRIP_V_PAD;
   const labels = [
     { id: "disk",   label: "Save Disk" },
-    { id: "output", label: "Save Output" },
     { id: "copy",   label: "Copy" },
     { id: "open",   label: "Open" },
   ];
@@ -1254,7 +1253,6 @@ function createButtonsDOMWidget(node) {
   row.className = "pix-pv-btns-row";
   const defs = [
     ["Save Disk", saveToDisk],
-    ["Save Output", saveToOutput],
     ["Copy", copyToClipboard],
     ["Open", openInNewTab],
   ];

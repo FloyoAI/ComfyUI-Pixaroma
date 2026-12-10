@@ -5,10 +5,13 @@
 // the host's web app and not ComfyUI's API - and our own JS loading fine from
 // the root is NOT evidence otherwise (patterns/hosted-urls.md §6).
 
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 import { pixApiUrl, pixUpload } from "../shared/api_url.mjs";
 
 /** Sound files in ComfyUI's input folder. Never cached - see convention #18. */
 export async function listAudioFiles() {
+  // FLOYO: the server's input folder is shared by every team; upload instead.
+  if (FLOYO_SHARED_SERVER) return { files: [], error: null };
   try {
     const res = await fetch(pixApiUrl("/pixaroma/api/load_audio/list"), { cache: "no-store" });
     if (!res.ok) return { files: [], error: true };

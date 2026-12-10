@@ -189,7 +189,7 @@ async function openPicker(node, anchor, onPick) {
     em.className = "em";
     em.textContent = error
       ? "could not read the input folder"
-      : "no sound files in ComfyUI's input folder";
+      : "upload a sound file to use it here";
     pop.appendChild(em);
   } else {
     const cur = readState(node).file;

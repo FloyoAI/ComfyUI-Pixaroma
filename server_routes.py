@@ -27,7 +27,7 @@ from .nodes._save_text_helpers import (
     count_entries as _st_count_entries,
     normalize_txt_name as _st_normalize_txt_name,
 )
-from .nodes._prompt_reader_helpers import read_prompt_from_image, resolve_input_image_name
+from .nodes._prompt_reader_helpers import read_prompt_from_image, read_prompt_from_chunks, resolve_input_image_name
 from .nodes import _video_prompt_helpers as _vp
 from .nodes import _ai_prompt_presets as _aip
 from .nodes._cache_bust_helpers import stamp_import_urls
@@ -1541,7 +1541,7 @@ async def remove_bg(request):
         return web.json_response({"error": f"Background removal failed: {e}"}, status=500)
 
 
-@PromptServer.instance.routes.post("/pixaroma/api/preview/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/preview/save")
 async def api_preview_save(request):
     """Save a base64 PNG to ComfyUI's output/ folder with workflow metadata.
 
@@ -1943,7 +1943,7 @@ async def api_xy_plot_restyle(request):
 # All existing call sites below are unchanged - same name, same behaviour.
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/prompt_reader/extract")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.get("/pixaroma/api/prompt_reader/extract")
 async def api_prompt_reader_extract(request):
     """Live readout endpoint for Prompt Reader Pixaroma.
 
@@ -2004,6 +2004,34 @@ async def api_prompt_reader_extract(request):
             "found": False,
             "message": f"Could not read metadata: {e}",
         })
+    return web.json_response(result)
+
+
+
+# FLOYO: Prompt Reader's live readout. The browser reads the picture's text
+# metadata itself (uploads live in Floyo's storage, not on this disk) and sends
+# only the keys the reader uses; nothing here opens a file.
+_PR_CHUNK_KEYS = ("prompt", "parameters")
+_PR_CHUNK_MAX = 2 * 1024 * 1024
+
+
+@PromptServer.instance.routes.post("/pixaroma/api/prompt_reader/extract_chunks")
+async def api_prompt_reader_extract_chunks(request):
+    try:
+        data = await request.json()
+    except Exception:
+        return web.json_response({"found": False, "message": "Could not read the request."})
+    raw = data.get("chunks") if isinstance(data, dict) else None
+    chunks = {}
+    if isinstance(raw, dict):
+        for key in _PR_CHUNK_KEYS:
+            value = raw.get(key)
+            if isinstance(value, str) and value and len(value) <= _PR_CHUNK_MAX:
+                chunks[key] = value
+    try:
+        result = read_prompt_from_chunks(chunks, chase=False)
+    except Exception:
+        result = {"found": False, "message": "Could not read the metadata."}
     return web.json_response(result)
 
 

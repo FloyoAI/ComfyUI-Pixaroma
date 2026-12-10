@@ -9,6 +9,7 @@
 
 import { app } from "../../../scripts/app.js";
 import { pixAsset } from "../shared/api_url.mjs";
+import { floyoHide } from "../shared/floyo.mjs";
 import { ACC, applyAccent } from "../shared/node_settings.mjs";
 import { placeZoomedPopup } from "../shared/popup_zoom.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
@@ -207,6 +208,7 @@ export function buildFace(node, handlers) {
   const band = el("div", "pix-s3d-band");
   const save = btn("pix-s3d-save", null, "Copy the last preview file into the output folder now");
   save.innerHTML = ICON_SAVE + '<span class="t">Save now</span>';
+  floyoHide(save); // FLOYO: Save now writes on the shared server; use Save
   const gear = btn("pix-s3d-gear", null, "Save 3D settings");
   band.append(save, gear);
   root.appendChild(band);
