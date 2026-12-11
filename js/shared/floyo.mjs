@@ -6,6 +6,26 @@
 
 export const FLOYO_SHARED_SERVER = true;
 
+/** Floyo fetches a run's input files before the run, but only files that a
+ *  prompt value names on its own: a file named inside a node's JSON state is
+ *  not fetched, and the node then finds nothing. This lists such names in
+ *  Floyo's multi-file form, for one extra input that the node does not declare
+ *  (ComfyUI skips it). "#inputs/..." stays as it is; "<path> [temp]" and
+ *  "<path> [output]" become Floyo's (as-input) form, which lands the file at the
+ *  same temp/ or output/ path the node reads. Anything else is left out.
+ *  @param {Array<string>} names  @returns {string|null} */
+export function floyoInputFiles(names) {
+  const refs = [];
+  for (const n of names) {
+    if (typeof n !== "string" || !n || /[\r\n]/.test(n)) continue;
+    const m = n.match(/^(.+) \[(temp|output)\]$/);
+    const ref = m ? `(as-input)#${m[2] === "temp" ? "temp" : "outputs"}/${m[1]}`
+      : n.startsWith("#inputs/") ? n : null;
+    if (ref && !refs.includes(ref)) refs.push(ref);
+  }
+  return refs.length ? ["__FLOYO_INPUT_FILES__", ...refs].join("\n") : null;
+}
+
 const STYLE_ID = "pix-floyo-style";
 
 /** Hide elements for good. A class with !important wins over the inline

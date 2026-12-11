@@ -25,6 +25,7 @@ import {
 } from "./engine.mjs";
 import { openLoad3DPanel, closeLoad3DPanelFor, isLoad3DPanelOpenFor } from "./settings.mjs";
 import { LOAD_3D_HELP } from "./help.mjs";
+import { floyoInputFiles } from "../shared/floyo.mjs";
 import {
   SIZE_INPUTS, placeSizeInputs, sizeSources, sizeSignature, effectiveState,
 } from "./size.mjs";
@@ -334,7 +335,9 @@ async function uploadPicture(blob, filename) {
   const res = await api.fetchApi("/upload/image", { method: "POST", body });
   if (res.status !== 200) throw new Error(`the upload answered ${res.status}`);
   const data = await res.json();
-  return `${data?.subfolder || CAPTURE_SUBFOLDER}/${data?.name || filename} [temp]`;
+  // FLOYO: Floyo answers with the stored path ("temp/<subfolder>/<file>"); keep the file name.
+  const name = String(data?.name || filename).split("/").pop();
+  return `${data?.subfolder || CAPTURE_SUBFOLDER}/${name} [temp]`;
 }
 
 // Only what something downstream reads is sent, so nothing else can change this
@@ -390,6 +393,9 @@ app.graphToPrompt = async function (...args) {
         entry.inputs = entry.inputs || {};
         const st = await pictureState(node, entry.inputs[MODEL_WIDGET]);
         entry.inputs[HIDDEN_INPUT] = JSON.stringify(st);
+        // FLOYO: name the captured pictures on their own, so Floyo fetches them before the run.
+        const files = floyoInputFiles([st.image, st.mask]);
+        if (files) entry.inputs.FloyoInputFiles = files;
       }
     }
   } catch (e) {

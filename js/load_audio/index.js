@@ -15,6 +15,7 @@ import { CLASS, HIDDEN_INPUT, MIN_W, DEFAULT_W, injectedState, readState, writeS
 import { buildFace, renderFace, destroyFace, injectCSS, stopPlay, repaintWave } from "./ui.mjs";
 import { openLoadAudioPanel, closeLoadAudioPanelFor } from "./settings.mjs";
 import { LOAD_AUDIO_HELP } from "./help.mjs";
+import { floyoInputFiles } from "../shared/floyo.mjs";
 
 // A CONSTANT, never a live measurement. getMinHeight drives node.size, and a
 // measured value comes back a pixel or two different between save and reload,
@@ -320,7 +321,11 @@ app.graphToPrompt = async function (...args) {
         const node = findNode(index, id);
         if (!node) continue;
         entry.inputs = entry.inputs || {};
-        entry.inputs[HIDDEN_INPUT] = JSON.stringify(injectedState(node));
+        const st = injectedState(node);
+        entry.inputs[HIDDEN_INPUT] = JSON.stringify(st);
+        // FLOYO: name the sound file on its own, so Floyo fetches it before the run.
+        const files = floyoInputFiles([st.file]);
+        if (files) entry.inputs.FloyoInputFiles = files;
       }
     }
   } catch (e) {
