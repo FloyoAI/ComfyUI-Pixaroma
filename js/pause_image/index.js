@@ -67,7 +67,8 @@ async function copySnapshot(node) {
     return;
   }
   try {
-    const resp = await fetch(frameViewUrl(frame));
+    // FLOYO: Floyo's file host serves the snapshot only with the user's cookie.
+    const resp = await fetch(frameViewUrl(frame), { credentials: "include" });
     if (!resp.ok) {
       flash(node, resp.status === 404 ? "Snapshot expired - run again" : "Copy failed");
       return;
@@ -100,7 +101,7 @@ const SAVE_PREFIX = "PauseImage";
 async function snapshotDataURL(node) {
   const frame = getState(node).frame;
   if (!frame?.filename) throw new Error("nosnap");
-  const resp = await fetch(frameViewUrl(frame));
+  const resp = await fetch(frameViewUrl(frame), { credentials: "include" }); // FLOYO: cookie
   if (!resp.ok) throw new Error(resp.status === 404 ? "expired" : "fetch");
   const blob = await resp.blob();
   return await new Promise((res, rej) => {

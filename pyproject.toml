@@ -4,7 +4,7 @@ description = "Creative suite for ComfyUI: Image Composer, Paint Pixaroma, 3D Bu
 # FLOYO: fork build of 1.4.272. Bump the last number (and PIXAROMA_JS_VERSION in
 # js/shared/index.mjs) on every JS change: it is stamped onto every module URL,
 # so browsers fetch the changed modules instead of a cached copy.
-version = "1.4.272.1"
+version = "1.4.272.2"
 license = { file = "LICENSE" }
 
 keywords = ["comfyui", "image-editor", "3d", "paint", "layers", "compositor", "compare", "crop", "label", "audio-reactive", "video", "mp4", "pixaroma"]
