@@ -10,6 +10,7 @@ import { openUrlInNewTab } from "../shared/open_tab.mjs";
 import { growToCoreMinHeight } from "../shared/core_min_size.mjs";
 import { getState, setGate, STATE_PROP } from "./state.mjs";
 import { applyGateMode } from "./prune.mjs";
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 import {
   buildPauseWidget, renderPause, showFrame, frameViewUrl, NODE_MIN_W, NODE_MIN_H,
 } from "./ui.mjs";
@@ -345,6 +346,8 @@ function applyPauseFrame(node, frames) {
   if (f._pixaroma_meta) node._pixPauseExecMeta = f._pixaroma_meta;
   const s = getState(node);
   s.frame = { filename: f.filename, subfolder: f.subfolder || "", type: f.type || "temp" };
+  // FLOYO: the id of Floyo's stored copy, so Continue names exactly this snapshot.
+  if (f.storageObjectId) s.frame.storageObjectId = f.storageObjectId;
   showFrame(node, s.frame);
 }
 
@@ -418,9 +421,24 @@ function collectGates(out) {
     } else {
       mode = "pass";
     }
-    gates.push({ id, entry, mode });
+    gates.push({ id, entry, mode, node });
   }
   return gates;
+}
+
+// FLOYO: Floyo runs every prompt in a fresh folder, so the snapshot a pause
+// left in temp/ is gone when Continue runs ("the snapshot has expired"). Name
+// Floyo's stored copy as a run input: the dispatcher downloads it to the same
+// temp/ path before the run and the node reads it as before. The node does not
+// declare PauseSnapshot, so ComfyUI ignores the input. PauseState is part of
+// the node's cache key, so it carries the stored copy's id: a cached Continue
+// of another snapshot (another team on the same server) is never reused.
+function addFloyoSnapshot(entry, node) {
+  const f = node ? getState(node).frame : null;
+  if (!f?.filename || f.type !== "temp") return;
+  const rel = f.subfolder ? `${f.subfolder}/${f.filename}` : f.filename;
+  entry.inputs.PauseSnapshot = `(as-input)#temp/${rel}`;
+  entry.inputs[HIDDEN_INPUT] = JSON.stringify({ mode: "continue", snapshot: f.storageObjectId || rel });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -486,6 +504,7 @@ if (!api._pixPauseQueueWrapped) {
         for (const g of gates) {
           if (!out[g.id]) continue;  // already pruned away by an earlier continue gate
           applyGateMode(out, g.id, g.entry, g.mode, isOutput, HIDDEN_INPUT);
+          if (FLOYO_SHARED_SERVER && g.mode === "continue") addFloyoSnapshot(g.entry, g.node);
         }
       }
     } catch (err) {
