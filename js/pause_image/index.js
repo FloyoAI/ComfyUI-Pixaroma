@@ -346,8 +346,9 @@ function applyPauseFrame(node, frames) {
   if (f._pixaroma_meta) node._pixPauseExecMeta = f._pixaroma_meta;
   const s = getState(node);
   s.frame = { filename: f.filename, subfolder: f.subfolder || "", type: f.type || "temp" };
-  // FLOYO: the id of Floyo's stored copy, so Continue names exactly this snapshot.
-  if (f.storageObjectId) s.frame.storageObjectId = f.storageObjectId;
+  // FLOYO: the id of Floyo's stored copy, for the Continue cache key. Runtime-only
+  // like _pixPauseExecMeta: a saved or shared workflow must not carry a storage id.
+  node._pixPauseSnapshotId = f.storageObjectId || null;
   showFrame(node, s.frame);
 }
 
@@ -431,14 +432,16 @@ function collectGates(out) {
 // Floyo's stored copy as a run input: the dispatcher downloads it to the same
 // temp/ path before the run and the node reads it as before. The node does not
 // declare PauseSnapshot, so ComfyUI ignores the input. PauseState is part of
-// the node's cache key, so it carries the stored copy's id: a cached Continue
-// of another snapshot (another team on the same server) is never reused.
+// the node's cache key, so it carries the stored copy's id, or a fresh random
+// token when the id is unknown: another team on the same server can never
+// build the same key and be handed this Continue's cached image.
 function addFloyoSnapshot(entry, node) {
   const f = node ? getState(node).frame : null;
   if (!f?.filename || f.type !== "temp") return;
   const rel = f.subfolder ? `${f.subfolder}/${f.filename}` : f.filename;
+  const snapshot = node._pixPauseSnapshotId || crypto.randomUUID();
   entry.inputs.PauseSnapshot = `(as-input)#temp/${rel}`;
-  entry.inputs[HIDDEN_INPUT] = JSON.stringify({ mode: "continue", snapshot: f.storageObjectId || rel });
+  entry.inputs[HIDDEN_INPUT] = JSON.stringify({ mode: "continue", snapshot });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
