@@ -431,7 +431,11 @@ function loadCmpImage(node, meta, idx) {
   const seq = (node._cmpLoadSeq ??= [0, 0]);
   const mine = ++seq[idx];
   const img = new Image();
-  img.crossOrigin = "anonymous";
+  // FLOYO: Floyo's file host serves a run's pictures only with the signed-in
+  // user's cookie, and "anonymous" sends none, so both pictures failed and the
+  // viewer stayed empty. "use-credentials" sends the cookie and keeps the canvas
+  // readable for Copy and Difference.
+  img.crossOrigin = "use-credentials";
   img.onload = () => {
     if (seq[idx] !== mine) return;
     if (idx === 0) node._cmpImg1 = img;
