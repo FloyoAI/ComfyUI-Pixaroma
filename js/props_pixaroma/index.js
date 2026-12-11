@@ -22,6 +22,7 @@ import { loadEngine, capture, cameraFor, onContextRestored } from "./engine.mjs"
 import { propText, cameraText } from "./words.mjs";
 import { openEditor, closeEditorFor } from "./editor.mjs";
 import { PROPS_HELP } from "./help.mjs";
+import { floyoInputFiles } from "../shared/floyo.mjs";
 
 const CLASS = "PixaromaProps";
 const HIDDEN_INPUT = "PropsState";
@@ -199,7 +200,9 @@ async function uploadPicture(blob, filename) {
   const res = await api.fetchApi("/upload/image", { method: "POST", body });
   if (res.status !== 200) throw new Error(`the upload answered ${res.status}`);
   const data = await res.json();
-  return `${data?.subfolder || CAPTURE_SUBFOLDER}/${data?.name || filename} [temp]`;
+  // FLOYO: Floyo answers with the stored path ("temp/<subfolder>/<file>"); keep the file name.
+  const name = String(data?.name || filename).split("/").pop();
+  return `${data?.subfolder || CAPTURE_SUBFOLDER}/${name} [temp]`;
 }
 
 // Only what something downstream reads is sent, so nothing else can change this node's cache key.
@@ -257,7 +260,11 @@ app.graphToPrompt = async function (...args) {
         if (!entry || entry.class_type !== CLASS) continue;
         if (!index) index = buildIndex();
         entry.inputs = entry.inputs || {};
-        entry.inputs[HIDDEN_INPUT] = JSON.stringify(await runState(findNode(index, id)));
+        const st = await runState(findNode(index, id));
+        entry.inputs[HIDDEN_INPUT] = JSON.stringify(st);
+        // FLOYO: name the captured pictures on their own, so Floyo fetches them before the run.
+        const files = floyoInputFiles(PASSES.map((p) => st[p]));
+        if (files) entry.inputs.FloyoInputFiles = files;
       }
     }
   } catch (e) {

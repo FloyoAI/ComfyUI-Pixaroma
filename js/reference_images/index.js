@@ -25,6 +25,7 @@ import {
 } from "./layout.mjs";
 import { closeSettingsPanelFor, openSettingsPanel } from "./settings.mjs";
 import { MIN_W, buildFace, destroyFace, renderFace } from "./ui.mjs";
+import { floyoInputFiles } from "../shared/floyo.mjs";
 
 const DEFAULT_W = 480;
 const POLL_MS = 800;
@@ -326,6 +327,11 @@ app.graphToPrompt = async function (...args) {
         // OLD model's tags (review 2026-10-25, reproduced). Python ignores the key.
         if (st.model === "auto") st.auto = detectModel(out, id);
         entry.inputs[HIDDEN_INPUT] = JSON.stringify(st);
+        // FLOYO: name each picture on its own (the path Python's _card_path
+        // joins), so Floyo fetches them before the run.
+        const files = floyoInputFiles((st.cards || []).map((c) =>
+          (c.sub ? `${c.sub.replace(/^[\\/]+|[\\/]+$/g, "")}/${c.file}` : c.file)));
+        if (files) entry.inputs.FloyoInputFiles = files;
       }
     }
   } catch (e) {

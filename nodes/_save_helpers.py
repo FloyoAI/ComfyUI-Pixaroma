@@ -251,20 +251,24 @@ def _resolve_save_folder(raw):
     unit-test environments without ComfyUI.
     """
     import folder_paths
+    from ._path_guard import rel_is_rooted, safe_join
     out_dir = os.path.realpath(folder_paths.get_output_directory())
     # tolerate a non-string folder from hand-edited/imported workflow JSON
     s = (raw if isinstance(raw, str) else "").strip().strip('"').strip("'")
     if not s:
         return out_dir, True
-    s = os.path.expandvars(os.path.expanduser(s))
-    if not os.path.isabs(s):
-        s = os.path.join(out_dir, s)
-    real = os.path.realpath(s)
-    try:
-        inside = os.path.commonpath([real, out_dir]) == out_dir
-    except ValueError:  # different drives on Windows
-        inside = False
-    return real, inside
+    # FLOYO: Floyo keeps a run's files from ComfyUI's output folder, on shared
+    # servers, so the folder field is only ever a SUBFOLDER of output/. A path
+    # from someone's PC (a drive, "/", "\\server", "~", %VARS% or $VARS) falls
+    # back to output/ itself, so the workflow still runs and its files are kept.
+    # Nothing is expanded, and _safe_prefix drops "..".
+    if (rel_is_rooted(s) or s.startswith("~") or re.match(r"^[A-Za-z]:", s)
+            or re.search(r"\$\{?[A-Za-z_]", s)
+            or re.search(r"%(?!date:)[A-Za-z_][A-Za-z0-9_]*%", s)):
+        return out_dir, True
+    rel = _safe_prefix(s)
+    real = safe_join(out_dir, rel) if rel else None
+    return (real or out_dir), True
 
 
 _COUNTER_TOKEN = "%counter%"

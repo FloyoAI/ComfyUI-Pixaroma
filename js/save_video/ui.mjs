@@ -11,6 +11,7 @@
 
 import { DEFAULT_STATE, FORMATS } from "./state.mjs";
 import { pixAsset } from "../shared/api_url.mjs";
+import { floyoHide } from "../shared/floyo.mjs";
 import { el } from "./player.mjs";
 
 export { el };
@@ -157,11 +158,9 @@ export function buildRoot() {
   const folderInput = el("input", "pix-sv-field");
   folderInput.type = "text";
   folderInput.spellcheck = false;
-  folderInput.placeholder = "ComfyUI output folder";
+  folderInput.placeholder = "Your outputs";
   folderInput.title =
-    "Where the video is saved. Empty = ComfyUI's output folder. To use a folder of " +
-    "your own, click Browse and pick it once - that approves it for good, and you " +
-    "can type or paste it from then on.";
+    "Where the video is saved: your outputs, or a subfolder of them (type a name such as clips).";
   const browseBtn = el("button", "pix-sv-btn");
   browseBtn.type = "button";
   const browseLbl = el("span", null, "Browse");
@@ -169,10 +168,11 @@ export function buildRoot() {
   browseBtn.title = "Pick a folder with the system folder dialog";
   rowF.appendChild(folderInput);
   rowF.appendChild(browseBtn);
+  floyoHide(browseBtn); // FLOYO: no folder dialog on a shared server
   secFolder.appendChild(rowF);
   secFolder.appendChild(
     el("div", "pix-sv-hint",
-      "Leave empty for the ComfyUI output folder. For your own folder, click Browse once.")
+      "Leave empty to save into your outputs, or type a subfolder name.")
   );
   inner.appendChild(secFolder);
 
@@ -211,6 +211,7 @@ export function buildRoot() {
   btnFolder.type = "button";
   btnFolder.title =
     "Open the save folder in your file explorer (the window can appear on the taskbar)";
+  floyoHide(btnFolder); // FLOYO: cannot open a folder on a shared server
   const segFmt = el("div", "pix-sv-seg");
   const fmtBtns = {};
   for (const f of FORMATS) {

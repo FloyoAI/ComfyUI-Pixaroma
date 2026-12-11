@@ -10,7 +10,9 @@
 // reload and Vue tab switching (CLAUDE.md Vue Compat #9, Preview Pattern #4).
 
 import { app } from "../../../scripts/app.js";
-import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
+import { pixApiUrl, pixAsset, pixUpload } from "../shared/api_url.mjs";
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
+import { extractPromptInBrowser } from "./browser_meta.mjs";
 import { BRAND, applyAdaptiveCanvasOnly,
   installCanvasZoomPassthrough, installNodeAccent, registerNodeAccent,
 } from "../shared/index.mjs";
@@ -358,7 +360,7 @@ async function uploadImage(node, file, hintName = null) {
   } else {
     form.append("image", file);
   }
-  const resp = await fetch(pixApiUrl("/upload/image"), { method: "POST", body: form });
+  const resp = await pixUpload(form);
   if (!resp.ok) {
     const t = await resp.text().catch(() => "");
     throw new Error(`Upload failed (${resp.status}): ${t || resp.statusText}`);
@@ -412,6 +414,9 @@ function pickAndUpload(node) {
 
 async function extractPrompt(filename) {
   if (!filename) return { found: false, message: "No image selected." };
+  // FLOYO: the picture lives in Floyo's storage, not on this server's disk, so
+  // the browser reads its metadata and sends only the text (browser_meta.mjs).
+  if (FLOYO_SHARED_SERVER) return extractPromptInBrowser(filename);
   const url = pixApiUrl(`/pixaroma/api/prompt_reader/extract?filename=${encodeURIComponent(filename)}`);
   try {
     const resp = await fetch(url);

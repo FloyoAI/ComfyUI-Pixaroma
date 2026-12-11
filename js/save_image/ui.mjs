@@ -9,6 +9,7 @@
 
 import { DEFAULT_STATE, FORMATS } from "./state.mjs";
 import { pixAsset } from "../shared/api_url.mjs";
+import { floyoHide } from "../shared/floyo.mjs";
 
 export function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -165,8 +166,8 @@ export function buildRoot() {
   const folderInput = el("input", "pix-si-field");
   folderInput.type = "text";
   folderInput.spellcheck = false;
-  folderInput.placeholder = "ComfyUI output folder";
-  folderInput.title = "Where the images are saved. Empty = ComfyUI's output folder. To use a folder of your own, click Browse and pick it once - that approves it for good, and you can type or paste it from then on.";
+  folderInput.placeholder = "Your outputs";
+  folderInput.title = "Where the images are saved: your outputs, or a subfolder of them (type a name such as portraits).";
   const browseBtn = el("button", "pix-si-btn");
   browseBtn.type = "button";
   const browseLbl = el("span", null, "Browse");
@@ -174,9 +175,10 @@ export function buildRoot() {
   browseBtn.title = "Pick a folder with the system folder dialog";
   rowF.appendChild(folderInput);
   rowF.appendChild(browseBtn);
+  floyoHide(browseBtn); // FLOYO: no folder dialog on a shared server
   secFolder.appendChild(rowF);
   secFolder.appendChild(
-    el("div", "pix-si-hint", "Leave empty for the ComfyUI output folder. For your own folder, click Browse once.")
+    el("div", "pix-si-hint", "Leave empty to save into your outputs, or type a subfolder name.")
   );
   inner.appendChild(secFolder);
 
@@ -234,6 +236,7 @@ export function buildRoot() {
   const btnFolder = el("button", "pix-si-btn pix-si-primary pix-si-grow", "Folder");
   btnFolder.type = "button";
   btnFolder.title = "Open the save folder in your file explorer (the window can appear on the taskbar)";
+  floyoHide(btnFolder); // FLOYO: cannot open a folder on a shared server
   // order (user pick): Open, Copy, Open Folder, then the PNG/JPG + Save/Preview pills
   btnRow.appendChild(btnOpen);
   btnRow.appendChild(btnCopy);
@@ -272,6 +275,7 @@ export function buildRoot() {
   const infoRow = el("div", "pix-si-inforow");
   const infoLine = el("div", "pix-si-info", "");
   const btnSaveNow = el("button", "pix-si-btn pix-si-primary pix-si-savenow", "Save now");
+  floyoHide(btnSaveNow); // FLOYO: Save now writes on the shared server; use Save mode
   btnSaveNow.type = "button";
   btnSaveNow.title =
     "Save every picture of this preview into your folder, with the settings above, without running the workflow again";

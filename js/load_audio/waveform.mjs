@@ -87,7 +87,8 @@ export function loadPeaks(name, url, buckets = 240) {
   const entry = { promise: null, failedAt: 0 };
   entry.promise = (async () => {
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      // FLOYO: Floyo's file host serves the sound only with the user's cookie.
+      const res = await fetch(url, { cache: "no-store", credentials: "include" });
       if (!res.ok) throw new Error(String(res.status));
       const bytes = await res.arrayBuffer();
       const ctx = audioContext();
@@ -261,7 +262,7 @@ export function sleepAudio() {
  * as samples, and this only runs when the browser refused the normal player.
  */
 async function decodeFile(url) {
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await fetch(url, { cache: "no-store", credentials: "include" }); // FLOYO: cookie
   if (!res.ok) throw new Error(`the file could not be read (${res.status})`);
   const bytes = await res.arrayBuffer();
   const ctx = audioContext();

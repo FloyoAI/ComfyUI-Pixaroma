@@ -1312,7 +1312,19 @@ def read_prompt_from_image(file_path: str) -> dict:
       { "found": True,  "text": "<prompt>", "source": "comfyui" | "a1111" }
       { "found": False, "message": "..." }
     """
-    chunks = read_png_text_chunks(file_path)
+    return read_prompt_from_chunks(read_png_text_chunks(file_path))
+
+
+def read_prompt_from_chunks(chunks, chase: bool = True) -> dict:
+    """read_prompt_from_image's decision, from text chunks read elsewhere.
+
+    FLOYO: the browser reads the picture's metadata itself (Floyo keeps
+    uploads in its own storage, not on the server's disk) and sends the
+    chunks here. chase=False stops the walker from opening other pictures on
+    the server's disk by a name taken from the request.
+    """
+    if not isinstance(chunks, dict):
+        chunks = {}
     if not chunks:
         return {
             "found": False,
@@ -1320,7 +1332,9 @@ def read_prompt_from_image(file_path: str) -> dict:
         }
 
     if "prompt" in chunks:
-        positive = extract_positive_from_comfy_prompt(chunks["prompt"])
+        positive = extract_positive_from_comfy_prompt(
+            chunks["prompt"], _chase_depth=0 if chase else _MAX_CHASE_DEPTH,
+        )
         if positive:
             return {"found": True, "text": positive, "source": "comfyui"}
 
