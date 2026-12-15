@@ -3,6 +3,7 @@
 // the triggers output, and offers the OPTIONAL Civitai lookup with its four states
 // (searching / found / not found / offline). Selections persist on the row.
 
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 import { app } from "../../../scripts/app.js";
 import { readState, patchLora, accentOf, BRAND } from "./core.mjs";
 import { loraInfo, thumbUrl, civitaiLookup, invalidateInfo, deleteCivitai, saveCustomTriggers,
@@ -723,7 +724,7 @@ export async function openInfoPanel(node, id, refresh) {
       if (turl) th.style.backgroundImage = `url("${String(turl).replace(/["\\]/g, "")}")`;
       // Pick / drop / paste your own picture, and remove it again. Wired on every
       // render because renderBody() builds a fresh header each time.
-      wireThumb(th, !!info.custom_preview);
+      if (!FLOYO_SHARED_SERVER) wireThumb(th, !!info.custom_preview); // FLOYO: own pictures were written on the shared server
     }
     const h = el("div", "pix-ll-info-h");
     const title = el("h3", null, (civ?.state === "found" && civ.info?.name) || info.title || "LoRA");

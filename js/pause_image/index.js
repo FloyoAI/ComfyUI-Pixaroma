@@ -10,6 +10,7 @@ import { openUrlInNewTab } from "../shared/open_tab.mjs";
 import { growToCoreMinHeight } from "../shared/core_min_size.mjs";
 import { getState, setGate, STATE_PROP } from "./state.mjs";
 import { applyGateMode } from "./prune.mjs";
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 import {
   buildPauseWidget, renderPause, showFrame, frameViewUrl, NODE_MIN_W, NODE_MIN_H,
 } from "./ui.mjs";
@@ -66,7 +67,8 @@ async function copySnapshot(node) {
     return;
   }
   try {
-    const resp = await fetch(frameViewUrl(frame));
+    // FLOYO: Floyo's file host serves the snapshot only with the user's cookie.
+    const resp = await fetch(frameViewUrl(frame), { credentials: "include" });
     if (!resp.ok) {
       flash(node, resp.status === 404 ? "Snapshot expired - run again" : "Copy failed");
       return;
@@ -99,7 +101,7 @@ const SAVE_PREFIX = "PauseImage";
 async function snapshotDataURL(node) {
   const frame = getState(node).frame;
   if (!frame?.filename) throw new Error("nosnap");
-  const resp = await fetch(frameViewUrl(frame));
+  const resp = await fetch(frameViewUrl(frame), { credentials: "include" }); // FLOYO: cookie
   if (!resp.ok) throw new Error(resp.status === 404 ? "expired" : "fetch");
   const blob = await resp.blob();
   return await new Promise((res, rej) => {
@@ -345,6 +347,9 @@ function applyPauseFrame(node, frames) {
   if (f._pixaroma_meta) node._pixPauseExecMeta = f._pixaroma_meta;
   const s = getState(node);
   s.frame = { filename: f.filename, subfolder: f.subfolder || "", type: f.type || "temp" };
+  // FLOYO: the id of Floyo's stored copy, for the Continue cache key. Runtime-only
+  // like _pixPauseExecMeta: a saved or shared workflow must not carry a storage id.
+  node._pixPauseSnapshotId = f.storageObjectId || null;
   showFrame(node, s.frame);
 }
 
@@ -418,9 +423,26 @@ function collectGates(out) {
     } else {
       mode = "pass";
     }
-    gates.push({ id, entry, mode });
+    gates.push({ id, entry, mode, node });
   }
   return gates;
+}
+
+// FLOYO: Floyo runs every prompt in a fresh folder, so the snapshot a pause
+// left in temp/ is gone when Continue runs ("the snapshot has expired"). Name
+// Floyo's stored copy as a run input: the dispatcher downloads it to the same
+// temp/ path before the run and the node reads it as before. The node does not
+// declare PauseSnapshot, so ComfyUI ignores the input. PauseState is part of
+// the node's cache key, so it carries the stored copy's id, or a fresh random
+// token when the id is unknown: another team on the same server can never
+// build the same key and be handed this Continue's cached image.
+function addFloyoSnapshot(entry, node) {
+  const f = node ? getState(node).frame : null;
+  if (!f?.filename || f.type !== "temp") return;
+  const rel = f.subfolder ? `${f.subfolder}/${f.filename}` : f.filename;
+  const snapshot = node._pixPauseSnapshotId || crypto.randomUUID();
+  entry.inputs.PauseSnapshot = `(as-input)#temp/${rel}`;
+  entry.inputs[HIDDEN_INPUT] = JSON.stringify({ mode: "continue", snapshot });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -486,6 +508,7 @@ if (!api._pixPauseQueueWrapped) {
         for (const g of gates) {
           if (!out[g.id]) continue;  // already pruned away by an earlier continue gate
           applyGateMode(out, g.id, g.entry, g.mode, isOutput, HIDDEN_INPUT);
+          if (FLOYO_SHARED_SERVER && g.mode === "continue") addFloyoSnapshot(g.entry, g.node);
         }
       }
     } catch (err) {

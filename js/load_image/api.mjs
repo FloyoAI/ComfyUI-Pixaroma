@@ -1,5 +1,5 @@
 import { app } from "../../../scripts/app.js";
-import { pixApiUrl } from "../shared/api_url.mjs";
+import { pixApiUrl, pixUpload } from "../shared/api_url.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 
@@ -302,7 +302,7 @@ export async function uploadImageToInput(node, file, filenameHint = null) {
     form.append("image", file);
   }
 
-  const resp = await fetch(pixApiUrl("/upload/image"), { method: "POST", body: form });
+  const resp = await pixUpload(form);
   if (!resp.ok) {
     const text = await resp.text().catch(() => "");
     throw new Error(`Upload failed (${resp.status}): ${text || resp.statusText}`);

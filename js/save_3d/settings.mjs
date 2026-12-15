@@ -12,6 +12,7 @@ import { openPixaromaColorPickerPopup } from "../shared/color_picker.mjs";
 import { createAccentSection, applyAccent } from "../shared/node_settings.mjs";
 import { followNode, placeBeside, getNodeScreenRect, makeDraggable } from "../shared/node_panel.mjs";
 import { pixApiUrl } from "../shared/api_url.mjs";
+import { floyoHide } from "../shared/floyo.mjs";
 import { normalizePath } from "../shared/filename_mirror.mjs";
 import { DEFAULT_STATE, STL_SIZES, UPS, readState, writeState } from "./core.mjs";
 
@@ -174,14 +175,12 @@ function switchRow(wrap, node, key, label, sub, set) {
 
 function folderSection(body, node, set) {
   const wrap = section(body, "Save folder",
-    "Where Save and Save now write the file. Empty is ComfyUI's output folder. For a folder of your own, "
-    + "click Browse and pick it once: that approves it, and you can type or paste it from then on. "
-    + "The Media Assets panel lists only files saved inside the output folder.");
+    "Where Save writes the file: your outputs, or a subfolder of them (type a name such as models).");
   const row = el("div", "pix-s3d-prow");
   const input = el("input", "pix-s3d-pfield");
   input.type = "text";
   input.spellcheck = false;
-  input.placeholder = "ComfyUI output folder";
+  input.placeholder = "Your outputs";
   input.value = readState(node).folder || "";
   input.title = "Empty = ComfyUI's output folder. The Name on the node, with its subfolders, goes inside this folder.";
   const note = el("div", "pix-s3d-psub warn");
@@ -220,6 +219,7 @@ function folderSection(body, node, set) {
   });
   row.append(input, browse);
   wrap.append(row, note);
+  floyoHide(browse); // FLOYO: no folder dialog on a shared server
 }
 
 export function openSave3DPanel(node, onChange) {

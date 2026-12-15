@@ -10,6 +10,7 @@
 
 import { ACC } from "../shared/node_settings.mjs";
 import { pixAsset } from "../shared/api_url.mjs";
+import { floyoHide } from "../shared/floyo.mjs";
 import { textSize } from "../shared/text_size.mjs";
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 
@@ -191,6 +192,9 @@ export function buildRoot() {
   folderBtn.type = "button";
   folderBtn.title =
     "Open the save folder in your file explorer. The window may open behind the browser.";
+  // FLOYO: each run writes its .txt into your outputs (node_save_text.py), so
+  // the browser-side Save .txt and Folder buttons are not used here.
+  floyoHide(saveBtn, folderBtn);
   // Shares .pix-stx-btn so it matches the row, plus .pix-stx-gear for the icon
   // and the narrow width (it opts out of the 86px equal-width rule).
   const gear = el("button", "pix-stx-btn pix-stx-gear");

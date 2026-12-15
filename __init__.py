@@ -404,6 +404,22 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **_NAMES_CAPTION_REVIEW,
 }
 
+# FLOYO: not offered on Floyo's shared, multi-team servers. These nodes read
+# server folders (Load Images / Texts from Folder, Caption Review), write model
+# files (Krea LoRA Converter), show server stats (Monitor) or unload models on a
+# shared GPU (Free VRAM).
+_FLOYO_NOT_OFFERED = (
+    "PixaromaLoadImagesFolder",
+    "PixaromaLoadTextsFolder",
+    "PixaromaCaptionReview",
+    "KreaLoraConvertPixaroma",
+    "PixaromaMonitor",
+    "PixaromaFreeVram",
+)
+for _floyo_key in _FLOYO_NOT_OFFERED:
+    NODE_CLASS_MAPPINGS.pop(_floyo_key, None)
+    NODE_DISPLAY_NAME_MAPPINGS.pop(_floyo_key, None)
+
 # web directory for loading js files
 WEB_DIRECTORY = "./js"
 

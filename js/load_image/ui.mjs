@@ -1,3 +1,4 @@
+import { floyoHide } from "../shared/floyo.mjs";
 import { app } from "../../../scripts/app.js";
 import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
 import { BRAND } from "../shared/index.mjs";
@@ -909,6 +910,7 @@ export function openImageDropdown(node, anchorEl, onPick, target = null) {
   addFolderBtn.className = "pix-li-pop-addfolder";
   addFolderBtn.textContent = "+ Folder";
   addFolderBtn.title = "Add a folder of pictures. A folder window opens; the folder you pick there shows up on the left.";
+  floyoHide(addFolderBtn); // FLOYO: no server picture folders, the folder window cannot open
   const extra = (target?.actions || []).map((a) => {
     const b = document.createElement("span");
     b.className = "pix-li-pop-addfolder" + (a.cls ? " " + a.cls : "");

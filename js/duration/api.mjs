@@ -36,7 +36,10 @@ export async function previewCustom(node, st) {
     try {
       const res = await fetch(pixApiUrl("/pixaroma/api/duration/preview"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        // FLOYO: text/plain, because Floyo's dispatcher reads a JSON body before
+        // it proxies the request, so a JSON POST never arrives (request.json()
+        // on the server does not check the content type).
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
         // no-store: this is a computed answer, and a cached one would go stale
         // the moment the formula is edited.
         cache: "no-store",

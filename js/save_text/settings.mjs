@@ -14,6 +14,7 @@ import {
 import { injectCSS, el } from "./ui.mjs";
 import { createAccentSection } from "../shared/node_settings.mjs";
 import { pixApiUrl } from "../shared/api_url.mjs";
+import { floyoHide } from "../shared/floyo.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import { followNode, placeBeside, getNodeScreenRect, makeDraggable } from "../shared/node_panel.mjs";
 
@@ -194,6 +195,7 @@ export function openSettingsPanel(node, onChange) {
   fRow.appendChild(fIn);
   fRow.appendChild(browse);
   fWrap.appendChild(fRow);
+  floyoHide(fWrap); // FLOYO: runs write into your outputs; no folder to pick
 
   // ── file name ──
   const nWrap = section(body, "File name",

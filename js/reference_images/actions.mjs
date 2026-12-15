@@ -7,7 +7,7 @@
 // (properties AND outputs), and onConfigure redraws the face from it.
 
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
-import { pixApiUrl } from "../shared/api_url.mjs";
+import { pixApiUrl, pixUpload } from "../shared/api_url.mjs";
 import { MAX_CARDS, cardWords, mapTags, readState, writeState } from "./core.mjs";
 import { fitAfterCards, sizeBefore } from "./layout.mjs";
 
@@ -151,7 +151,7 @@ export async function uploadFile(file) {
   const form = new FormData();
   const name = file.name && file.name !== "image.png" ? file.name : `pasted_${Date.now()}.png`;
   form.append("image", file, name);
-  const resp = await fetch(pixApiUrl("/upload/image"), { method: "POST", body: form });
+  const resp = await pixUpload(form);
   if (!resp.ok) throw new Error(`upload failed (${resp.status})`);
   const json = await resp.json();
   if (!json?.name) throw new Error("upload answered without a file name");

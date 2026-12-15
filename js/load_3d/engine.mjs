@@ -159,7 +159,8 @@ function fetchBuffer(url) {
     hit.at = now;
     return hit.promise;
   }
-  const promise = fetch(url, { cache: "no-store" }).then(async (res) => {
+  // FLOYO: Floyo's file host serves the model only with the user's cookie.
+  const promise = fetch(url, { cache: "no-store", credentials: "include" }).then(async (res) => {
     if (!res.ok) {
       throw new Error(res.status === 404 ? "the file is not there any more" : `the server answered ${res.status}`);
     }
@@ -201,7 +202,7 @@ export async function refreshIfReplaced(node, value) {
   const p = splitModelName(value);
   let now = null;
   try {
-    const res = await fetch(viewUrl(p.type, p.subfolder, p.filename), { method: "HEAD", cache: "no-store" });
+    const res = await fetch(viewUrl(p.type, p.subfolder, p.filename), { method: "HEAD", cache: "no-store", credentials: "include" }); // FLOYO: cookie
     if (res.ok) now = stampOf(res);
   } catch (_e) { /* offline or refused: keep what is there */ }
   if (!now || sameStamp(now, rec.stamp)) return false;

@@ -16,6 +16,7 @@
 //     (pixLiFolderPick), written only by a real pick, so the arrows can step
 //     through that folder and the picker can open on it.
 
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 import { app } from "../../../scripts/app.js";
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { listFolder, thumbURL, pickNativeFolder } from "../load_images_folder/api.mjs";
@@ -60,6 +61,7 @@ export function sameFolder(a, b) {
 // ── the per-person folder list ─────────────────────────────────────────────
 
 export function getFolders() {
+  if (FLOYO_SHARED_SERVER) return []; // FLOYO: no server picture folders
   let v;
   try { v = app.ui?.settings?.getSettingValue?.(SETTING); } catch (e) { v = null; }
   if (!Array.isArray(v)) return [];
@@ -179,6 +181,7 @@ export async function takeFolderPicture(folder, file) {
 
 /** The folder the CURRENT picture came from, or null. */
 export function folderContext(node) {
+  if (FLOYO_SHARED_SERVER) return null; // FLOYO
   const pick = node?.properties?.pixLiFolderPick;
   const value = node?._pixLiImageWidget?.value;
   if (!pick || typeof pick !== "object") return null;
@@ -222,6 +225,7 @@ export function stepFolder(node, offset, onDone) {
  * on the load path; on a refusal it simply does not call back (no retry loop).
  */
 export function primeFolderListing(node, onReady) {
+  if (FLOYO_SHARED_SERVER) return; // FLOYO
   const pick = folderContext(node);
   if (!pick || node._pixLiFolderPriming) return;
   const c = node._pixLiFolderFiles;
@@ -279,6 +283,11 @@ function injectFoldersCSS() {
  * per folder, and "Add folder". `onChanged` runs after an add or a remove.
  */
 export function buildFoldersSection({ onChanged } = {}) {
+  if (FLOYO_SHARED_SERVER) {           // FLOYO: no server picture folders
+    const off = document.createElement("div");
+    off.hidden = true;
+    return off;
+  }
   injectFoldersCSS();
   const wrap = document.createElement("div");
   wrap.className = "pix-lifold";

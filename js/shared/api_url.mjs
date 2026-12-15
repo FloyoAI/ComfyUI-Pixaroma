@@ -36,13 +36,39 @@
 import { api } from "../../../scripts/api.js";
 
 /**
+ * Floyo: send an upload through api.fetchApi, so the host stores the file
+ * (Floyo routes /upload/image to its own file storage, a raw fetch skips that).
+ * @param {FormData} body
+ */
+export function pixUpload(body) {
+  return api.fetchApi("/upload/image", { method: "POST", body });
+}
+
+/**
+ * FLOYO: on Floyo the pack's JS is served from another host than the page,
+ * and apiURL() returns a root-relative URL. fetch() resolves that against the
+ * page, but import() resolves it against the importing module's own host, so
+ * a dynamic import of a pack route (three.js for Props, Load 3D and the 3D
+ * Builder) went to the wrong host and failed. Resolving against the page first
+ * makes fetch() and import() reach the same place.
+ * @param {string} url
+ */
+function pageAbsolute(url) {
+  try {
+    return new URL(url, window.location.href).href;
+  } catch (_e) {
+    return url;
+  }
+}
+
+/**
  * Absolute-safe URL for a ComfyUI or Pixaroma route.
  * @param {string} route e.g. "/view?filename=x.png&type=output" or "/pixaroma/api/version"
  * @returns {string} the same route, prefixed for this deployment
  */
 export function pixApiUrl(route) {
   try {
-    if (typeof api?.apiURL === "function") return api.apiURL(route);
+    if (typeof api?.apiURL === "function") return pageAbsolute(api.apiURL(route));
   } catch (_e) {
     /* fall through - a broken helper must not take the feature down with it */
   }

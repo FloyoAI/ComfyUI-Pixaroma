@@ -24,7 +24,7 @@ export const DEFAULT_PREFS = {
   step: 0.05,         // arrow / scrub step for the weight
   defStrength: 1.0,   // strength a freshly added LoRA starts at
   linkStrength: true, // one strength drives both model + clip
-  civitai: true,      // allow the optional Civitai lookup button
+  civitai: false,     // allow the optional Civitai lookup button (FLOYO: off)
   thumbs: true,       // show preview thumbnails in the info panel
   hideExt: true,      // show "MoXin" instead of "MoXin.safetensors" on the rows
   accent: null,       // highlight colour; null = the Pixaroma orange
@@ -96,7 +96,7 @@ function normalize(raw) {
   if (st.step <= 0) st.step = DEFAULT_PREFS.step;
   st.defStrength = roundStrength(st.defStrength);
   st.linkStrength = st.linkStrength == null ? true : !!st.linkStrength;
-  st.civitai = st.civitai == null ? true : !!st.civitai;
+  st.civitai = false; // FLOYO: one Civitai key per shared server; the lookup is off
   st.thumbs = st.thumbs == null ? true : !!st.thumbs;
   st.hideExt = st.hideExt == null ? true : !!st.hideExt;
   if (st.accent != null && typeof st.accent !== "string") st.accent = null;

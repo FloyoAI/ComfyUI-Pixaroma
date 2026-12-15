@@ -129,10 +129,36 @@ class PixaromaSaveText:
         else:
             nm = str(name).strip()
 
+        # FLOYO: there is no browser write route on Floyo's shared servers, so
+        # the run itself writes what it received into output/ (one .txt per
+        # run, named by the name input). Floyo keeps it with the run's files.
+        files = []
+        if out:
+            try:
+                import os
+                import folder_paths
+                from ._save_helpers import _safe_prefix
+                from ._save_text_helpers import normalize_txt_name
+                stem = normalize_txt_name(nm)[:-4] if nm else ""  # drops folders and the extension
+                prefix = _safe_prefix(stem) if stem else None
+                full_folder, base, counter, subfolder, _ = folder_paths.get_save_image_path(
+                    prefix or "SaveText", folder_paths.get_output_directory()
+                )
+                os.makedirs(full_folder, exist_ok=True)
+                fname = "%s_%05d_.txt" % (base, counter)
+                with open(os.path.join(full_folder, fname), "w", encoding="utf-8") as f:
+                    f.write(out)
+                files.append({"filename": fname, "subfolder": subfolder, "type": "output"})
+            except Exception as e:
+                print("[Save Text Pixaroma] could not write the .txt: %s" % e)
+
         # The browser reads this and does the collecting. An empty run still
         # reports, so the node can show that it ran and found nothing.
+        ui = {"pixaroma_save_text": [{"text": out, "name": nm}]}
+        if files:
+            ui["text_files"] = files
         return {
-            "ui": {"pixaroma_save_text": [{"text": out, "name": nm}]},
+            "ui": ui,
             "result": (out,),
         }
 
