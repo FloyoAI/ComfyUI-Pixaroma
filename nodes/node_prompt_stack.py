@@ -53,7 +53,8 @@ class PixaromaPromptStack:
                 continue
             out_parts.append(txt)
         sep = state.get("separator", ", ")
-        return (sep.join(out_parts),)
+        # FLOYO: capped, see _pix_prompt_stack_extract in _prompt_reader_helpers.
+        return (str(sep)[:200].join(out_parts),)
 
     @staticmethod
     def _parse_state(raw):

@@ -1338,7 +1338,7 @@ async def load_video_upload(request):
     })
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/load_video_frame/meta")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/load_video_frame/meta")
 async def load_video_frame_meta(request):
     """Read a video's fps / frame_count / size WITHOUT decoding it, so the Load
     Video Frame picker can map its slider to frame numbers (the browser <video>
@@ -1396,7 +1396,7 @@ def _version_tuple(v):
     return tuple(out[:3])
 
 
-@PromptServer.instance.routes.get("/pixaroma/remove_bg_info")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/remove_bg_info")
 async def remove_bg_info(request):
     """Tells the frontend what's installed and what's downloadable.
 
@@ -2561,7 +2561,7 @@ async def api_load_image_import(request):
 # The Browse button reuses /pixaroma/api/load_images_folder/pick_native above.
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/save_image/file")
+# FLOYO-DISABLED (saves stay in output/, no tokens): @PromptServer.instance.routes.get("/pixaroma/api/save_image/file")
 async def api_save_image_file(request):
     """Serve a file this server session just saved, looked up by an opaque
     token (exact-path registry in node_save_image, filled ONLY by the save
@@ -2585,7 +2585,7 @@ async def api_save_image_file(request):
     return web.FileResponse(path, headers={"Content-Type": ct} if ct else None)
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/save_video/file")
+# FLOYO-DISABLED (saves stay in output/, no tokens): @PromptServer.instance.routes.get("/pixaroma/api/save_video/file")
 async def api_save_video_file(request):
     """Serve a VIDEO this server session just saved, looked up by an opaque
     token (exact-path registry in node_save_video, filled ONLY by the save node
@@ -2902,7 +2902,7 @@ def _resolve_lora_path(name):
     return p
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/lora/list")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/lora/list")
 async def api_lora_list(request):
     """Every LoRA filename ComfyUI knows about (names include any subfolder prefix)."""
     # no-store: this JSON carries no cache headers otherwise, and a browser
@@ -2919,7 +2919,7 @@ async def api_lora_list(request):
     return web.json_response({"loras": files}, headers=hdrs)
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/lora/info")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/lora/info")
 async def api_lora_info(request):
     """Offline info + trigger words for one LoRA (the info panel). Always 200 so the
     frontend never branches on HTTP status; reads only the file header + sidecars."""
@@ -2962,7 +2962,7 @@ async def api_lora_info(request):
     return web.json_response({"ok": True, "info": info}, headers={"Cache-Control": "no-store"})
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/lora/thumb")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/lora/thumb")
 async def api_lora_thumb(request):
     """Serve the LoRA's preview image, or 404.
 
@@ -4263,7 +4263,7 @@ def _vp_no_store():
     return {"Cache-Control": "no-store"}
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/video_prompt/formulas")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/video_prompt/formulas")
 async def api_video_prompt_formulas(request):
     """Everything the settings panel needs, in one request.
 
@@ -4408,7 +4408,7 @@ def _text_encoder_sizes(names):
     return out
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/models")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/models")
 async def api_ai_prompt_models(request):
     """The text encoders on disk, for the node's model picker.
 
@@ -4433,7 +4433,7 @@ async def api_ai_prompt_models(request):
         )
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/presets")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/presets")
 async def api_ai_prompt_presets(request):
     """The shipped presets and the user's own, re-read every time.
 
@@ -4766,7 +4766,7 @@ async def api_save_text_write(request):
 #
 # The shipped set is GENERATED from the formulas module at request time, so
 # there is no second copy of the wording anywhere to drift.
-@PromptServer.instance.routes.get("/pixaroma/api/music_prompt/presets")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/music_prompt/presets")
 async def api_music_prompt_presets(request):
     try:
         from .nodes import _music_prompt_presets as mps

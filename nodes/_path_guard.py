@@ -278,6 +278,9 @@ def _read_config() -> dict:
     had approved (round-3 review).
     """
     out = {"folders": [], "allow_any": False, "damaged": False}
+    # FLOYO: never read. Nobody approves folders on a shared server, so only
+    # ComfyUI's own input, output and temp folders are ever allowed.
+    return out
     path = _config_path()
     if not os.path.exists(path):
         return out

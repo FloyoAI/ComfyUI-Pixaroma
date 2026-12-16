@@ -186,6 +186,9 @@ def import_file(folder, rel):
 
 def source_for(image):
     """The original file a folder copy came from, or None. Read-only, never raises."""
+    # FLOYO: there are no folder copies here ("+ Folder" is hidden and its route
+    # is off), so a note in input/ must never name a server folder to copy from.
+    return None
     try:
         split = _split_value(image)
         if not split:

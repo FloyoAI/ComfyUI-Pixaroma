@@ -20,8 +20,10 @@ Never use dynamic evaluation: /prompt takes any text as sent, so this string can
 (see .claude/patterns/path-containment.md #0).
 """
 
+import ast
 import json
 import math
+import re
 
 # Guard rails for the custom-formula path. Core caps the exponent for the same
 # reason (a huge ** is a cheap way to hang the worker); the length cap keeps a
@@ -47,17 +49,29 @@ DEFAULTS = {
 }
 
 
+# FLOYO: the formula runs on shared servers, so no step of it may build a giant
+# value: a power has to fit in a float, round() takes a normal number of digits,
+# and only the characters of a number formula are accepted.
+_FORMULA_CHARS = re.compile(r"[\w\s.,()+\-*/%<>=!&|^~]*")
+
+
 def _safe_pow(base, exp):
-    if abs(exp) > MAX_EXPONENT:
-        raise ValueError("exponent too large")
+    if abs(exp) > MAX_EXPONENT or (abs(base) > 1 and exp * math.log2(abs(base)) > 1024):
+        raise ValueError("power too large")
     return pow(base, exp)
+
+
+def _safe_round(value, digits=None):
+    if digits is not None and abs(digits) > 20:
+        raise ValueError("too many digits")
+    return round(value, digits)
 
 
 # Mirrors core's MATH_FUNCTIONS so a formula that works in Math Expression works
 # here unchanged - the whole point of the escape hatch is that you can paste the
 # expression you already had.
 FORMULA_FUNCTIONS = {
-    "min": min, "max": max, "abs": abs, "round": round, "pow": _safe_pow,
+    "min": min, "max": max, "abs": abs, "round": _safe_round, "pow": _safe_pow,
     "sqrt": math.sqrt, "ceil": math.ceil, "floor": math.floor,
     "log": math.log, "log2": math.log2, "log10": math.log10,
     "sin": math.sin, "cos": math.cos, "tan": math.tan,
@@ -129,10 +143,10 @@ def frames_from_formula(formula, seconds, fps):
     if not isinstance(formula, str):
         return None
     text = formula.strip()
-    if not text or len(text) > MAX_FORMULA_LEN:
+    if not text or len(text) > MAX_FORMULA_LEN or not _FORMULA_CHARS.fullmatch(text):
         return None
     try:
-        from simpleeval import simple_eval
+        from simpleeval import DEFAULT_OPERATORS, simple_eval
     except ImportError:
         # Core depends on simpleeval, so this should not happen - but a missing
         # optional import must degrade to "no custom formula", never take the
@@ -140,7 +154,8 @@ def frames_from_formula(formula, seconds, fps):
         return None
     names = {"a": float(seconds), "seconds": float(seconds), "fps": float(fps)}
     try:
-        result = simple_eval(text, names=names, functions=FORMULA_FUNCTIONS)
+        result = simple_eval(text, operators={**DEFAULT_OPERATORS, ast.Pow: _safe_pow},
+                             names=names, functions=FORMULA_FUNCTIONS)
     except Exception:
         # simpleeval raises a wide family (syntax, name, type, its own guards).
         # Any of them means "this formula does not work", which the caller shows
