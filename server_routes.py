@@ -1338,7 +1338,7 @@ async def load_video_upload(request):
     })
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/load_video_frame/meta")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/load_video_frame/meta")
 async def load_video_frame_meta(request):
     """Read a video's fps / frame_count / size WITHOUT decoding it, so the Load
     Video Frame picker can map its slider to frame numbers (the browser <video>
@@ -1396,7 +1396,7 @@ def _version_tuple(v):
     return tuple(out[:3])
 
 
-@PromptServer.instance.routes.get("/pixaroma/remove_bg_info")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/remove_bg_info")
 async def remove_bg_info(request):
     """Tells the frontend what's installed and what's downloadable.
 
@@ -4263,7 +4263,7 @@ def _vp_no_store():
     return {"Cache-Control": "no-store"}
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/video_prompt/formulas")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/video_prompt/formulas")
 async def api_video_prompt_formulas(request):
     """Everything the settings panel needs, in one request.
 
@@ -4408,7 +4408,7 @@ def _text_encoder_sizes(names):
     return out
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/models")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/models")
 async def api_ai_prompt_models(request):
     """The text encoders on disk, for the node's model picker.
 
@@ -4433,7 +4433,7 @@ async def api_ai_prompt_models(request):
         )
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/presets")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/presets")
 async def api_ai_prompt_presets(request):
     """The shipped presets and the user's own, re-read every time.
 
@@ -4766,7 +4766,7 @@ async def api_save_text_write(request):
 #
 # The shipped set is GENERATED from the formulas module at request time, so
 # there is no second copy of the wording anywhere to drift.
-@PromptServer.instance.routes.get("/pixaroma/api/music_prompt/presets")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/music_prompt/presets")
 async def api_music_prompt_presets(request):
     try:
         from .nodes import _music_prompt_presets as mps

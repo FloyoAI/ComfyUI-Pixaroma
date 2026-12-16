@@ -416,7 +416,29 @@ _FLOYO_NOT_OFFERED = (
     "PixaromaMonitor",
     "PixaromaFreeVram",
 )
-for _floyo_key in _FLOYO_NOT_OFFERED:
+# FLOYO: not ready on Floyo yet, so not offered until each one works there. The
+# editors keep their files on the server's disk (their save routes are off) and
+# the AI nodes need models Floyo does not host. Remove a line once that node works.
+_FLOYO_NOT_READY = (
+    "Pixaroma3D",                # 3D Builder
+    "PixaromaImageComposition",  # Image Composer
+    "PixaromaPaint",             # Paint
+    "PixaromaCrop",              # Image Crop
+    "PixaromaInpaintCrop",       # Inpaint Crop
+    "PixaromaAudioStudio",       # AudioReact
+    "PixaromaLoadVideo",         # Load Video
+    "PixaromaLoadVideoFrame",    # Load Video Frame
+    "PixaromaXYPlot",            # XY Plot
+    "PixaromaAIPrompt",          # AI Prompt
+    "PixaromaVideoPrompt",       # Video Prompt
+    "PixaromaMusicPrompt",       # Music Prompt
+    "PixaromaRemoveBackground",  # Remove Background
+    "PixaromaH3LatentUpscale",   # H3 Latent Upscale
+    "PixaromaH3Timeline",        # H3 Timeline
+    "PixaromaH3LongVideo",       # H3 Long Video
+    "PixaromaH3AudioSync",       # H3 Audio Sync
+)
+for _floyo_key in _FLOYO_NOT_OFFERED + _FLOYO_NOT_READY:
     NODE_CLASS_MAPPINGS.pop(_floyo_key, None)
     NODE_DISPLAY_NAME_MAPPINGS.pop(_floyo_key, None)
 
