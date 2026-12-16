@@ -2902,7 +2902,7 @@ def _resolve_lora_path(name):
     return p
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/lora/list")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/lora/list")
 async def api_lora_list(request):
     """Every LoRA filename ComfyUI knows about (names include any subfolder prefix)."""
     # no-store: this JSON carries no cache headers otherwise, and a browser
@@ -2919,7 +2919,7 @@ async def api_lora_list(request):
     return web.json_response({"loras": files}, headers=hdrs)
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/lora/info")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/lora/info")
 async def api_lora_info(request):
     """Offline info + trigger words for one LoRA (the info panel). Always 200 so the
     frontend never branches on HTTP status; reads only the file header + sidecars."""
@@ -2962,7 +2962,7 @@ async def api_lora_info(request):
     return web.json_response({"ok": True, "info": info}, headers={"Cache-Control": "no-store"})
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/lora/thumb")
+# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/lora/thumb")
 async def api_lora_thumb(request):
     """Serve the LoRA's preview image, or 404.
 

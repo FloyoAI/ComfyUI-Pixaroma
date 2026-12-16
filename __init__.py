@@ -417,8 +417,9 @@ _FLOYO_NOT_OFFERED = (
     "PixaromaFreeVram",
 )
 # FLOYO: not ready on Floyo yet, so not offered until each one works there. The
-# editors keep their files on the server's disk (their save routes are off) and
-# the AI nodes need models Floyo does not host. Remove a line once that node works.
+# editors keep their files on the server's disk (their save routes are off), the
+# AI nodes need models Floyo does not host, and LoRA Loader lists the server's own
+# LoRA folder, which is empty on Floyo. Remove a line once that node works.
 _FLOYO_NOT_READY = (
     "Pixaroma3D",                # 3D Builder
     "PixaromaImageComposition",  # Image Composer
@@ -437,6 +438,7 @@ _FLOYO_NOT_READY = (
     "PixaromaH3Timeline",        # H3 Timeline
     "PixaromaH3LongVideo",       # H3 Long Video
     "PixaromaH3AudioSync",       # H3 Audio Sync
+    "PixaromaLoraLoader",        # LoRA Loader
 )
 for _floyo_key in _FLOYO_NOT_OFFERED + _FLOYO_NOT_READY:
     NODE_CLASS_MAPPINGS.pop(_floyo_key, None)
