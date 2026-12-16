@@ -2561,7 +2561,7 @@ async def api_load_image_import(request):
 # The Browse button reuses /pixaroma/api/load_images_folder/pick_native above.
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/save_image/file")
+# FLOYO-DISABLED (saves stay in output/, no tokens): @PromptServer.instance.routes.get("/pixaroma/api/save_image/file")
 async def api_save_image_file(request):
     """Serve a file this server session just saved, looked up by an opaque
     token (exact-path registry in node_save_image, filled ONLY by the save
@@ -2585,7 +2585,7 @@ async def api_save_image_file(request):
     return web.FileResponse(path, headers={"Content-Type": ct} if ct else None)
 
 
-@PromptServer.instance.routes.get("/pixaroma/api/save_video/file")
+# FLOYO-DISABLED (saves stay in output/, no tokens): @PromptServer.instance.routes.get("/pixaroma/api/save_video/file")
 async def api_save_video_file(request):
     """Serve a VIDEO this server session just saved, looked up by an opaque
     token (exact-path registry in node_save_video, filled ONLY by the save node

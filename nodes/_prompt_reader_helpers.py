@@ -502,7 +502,8 @@ def _pix_prompt_stack_extract(inputs: dict) -> Optional[str]:
     sep = state.get("separator", ", ")
     if not isinstance(sep, str):
         sep = ", "
-    return sep.join(parts)
+    # FLOYO: capped, so the joined text stays in proportion to the picture's own.
+    return sep[:200].join(parts)
 
 
 def _pix_prompt_multi_row_at(inputs: dict, index_1based: int) -> Optional[str]:
