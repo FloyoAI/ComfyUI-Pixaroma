@@ -7,6 +7,7 @@
 import { Pixaroma3DEditor, getTHREE, THREE_VENDOR } from "./core.mjs";
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { ThreeDAPI } from "./api.mjs";
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 
 let _GLTFLoader = null;
 let _OBJLoader = null;
@@ -98,6 +99,7 @@ export async function loadGLBFromURL(url) {
   }
   const Loader = await getGLTFLoader();
   const loader = new Loader();
+  if (FLOYO_SHARED_SERVER) loader.setWithCredentials(true);   // FLOYO: the file host needs the cookie
   const gltf = await loader.loadAsync(url);
   const group = gltf.scene || new THREE.Group();
   await smoothGroupNormals(group);
@@ -110,6 +112,7 @@ export async function loadGLBFromURL(url) {
 export async function loadOBJFromURL(url) {
   const Loader = await getOBJLoader();
   const loader = new Loader();
+  if (FLOYO_SHARED_SERVER) loader.setWithCredentials(true);
   const group = await loader.loadAsync(url);
   await smoothGroupNormals(group);
   return group;
@@ -125,6 +128,7 @@ export async function loadOBJWithCompanions(mainUrl, companions) {
   const THREE = getTHREE();
   const OBJLoader = await getOBJLoader();
   const objLoader = new OBJLoader();
+  if (FLOYO_SHARED_SERVER) objLoader.setWithCredentials(true);
   const mtl = companions?.find?.((c) => /\.mtl$/i.test(c.name));
   if (mtl) {
     const MTLLoader = await getMTLLoader();
@@ -157,6 +161,7 @@ export async function loadOBJWithCompanions(mainUrl, companions) {
       console.warn("[P3D] failed to load (404?):", url);
     };
     const mtlLoader = new MTLLoader(manager);
+    if (FLOYO_SHARED_SERVER) mtlLoader.setWithCredentials(true).setCrossOrigin("use-credentials");
     // DoubleSide for the original-material path — house/cottage style
     // OBJs are built from single-sided walls, so FrontSide shows the
     // interior as transparent when the camera peeks inside.
@@ -193,7 +198,7 @@ export async function loadOBJWithCompanions(mainUrl, companions) {
 // "pixaroma/<proj>/models/foo.jpg". Exposed so the restore path can
 // reconstruct companion URLs from saved paths without re-uploading.
 export function viewURLForStoredPath(path) {
-  const parts = path.split("/");
+  const parts = path.replace(/^#inputs\//, "").split("/");   // FLOYO: a team file is viewed under input/
   const fname = parts.pop();
   const subfolder = parts.join("/");
   return pixApiUrl("/view?filename=" + encodeURIComponent(fname)
@@ -221,7 +226,7 @@ async function uploadOne(projectId, file) {
   if (res.status !== "success") {
     throw new Error(`Upload failed (${file.name}): ${res.msg || "unknown"}`);
   }
-  const parts = res.path.split("/");
+  const parts = res.path.replace(/^#inputs\//, "").split("/");
   const fname = parts.pop();
   const subfolder = parts.join("/");
   const url = pixApiUrl("/view?filename=" + encodeURIComponent(fname)

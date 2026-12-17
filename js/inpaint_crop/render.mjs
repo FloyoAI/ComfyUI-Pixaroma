@@ -3,6 +3,7 @@
 // ============================================================
 import { InpaintCropEditor, BRAND, InpaintAPI, warnInpaintUploadRefused } from "./core.mjs";
 import { computeRegion, maskBBoxFromImageData, growBBox, seamAlphaFromAlpha } from "./geometry.mjs";
+import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
 
 const proto = InpaintCropEditor.prototype;
 
@@ -10,7 +11,7 @@ const proto = InpaintCropEditor.prototype;
 proto._loadImageFromURL = function (url, onDone) {
   const token = (this._loadToken = (this._loadToken || 0) + 1);   // newest load wins
   const img = new Image();
-  img.crossOrigin = "anonymous";
+  img.crossOrigin = VIEW_IMG_CORS;
   img.onload = () => {
     if (token !== this._loadToken) return;   // a newer open/load superseded this one
     this.img = img;

@@ -10,6 +10,7 @@ import { isLiveNode } from "../shared/live_node.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
 import { CropEditor, warnCropUploadRefused } from "./core.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoInputFiles, VIEW_IMG_CORS } from "../shared/floyo.mjs";
 import "./interaction.mjs"; // mixin: mouse/keyboard events
 import "./render.mjs"; // mixin: canvas rendering, ratio, save
 import { createCropPanel } from "./panel.mjs";
@@ -266,6 +267,29 @@ function findActiveCropNode() {
   return null;
 }
 
+// FLOYO: the source and the composite are named inside the JSON state, and
+// Floyo only fetches files a prompt value names on its own. List them in one
+// extra input (the node's optional inputs accept any name; Python ignores it).
+const _origGraphToPrompt = app.graphToPrompt;
+app.graphToPrompt = async function (...args) {
+  const result = await _origGraphToPrompt.apply(this, args);
+  try {
+    const out = result?.output || {};
+    for (const id in out) {
+      const entry = out[id];
+      if (entry?.class_type !== "PixaromaCrop") continue;
+      const raw = entry.inputs?.CropWidget?.crop_json;
+      const meta = raw ? JSON.parse(raw) : null;
+      if (!meta || typeof meta !== "object") continue;
+      const files = floyoInputFiles([meta.src_path, meta.composite_path]);
+      if (files) entry.inputs.FloyoInputFiles = files;
+    }
+  } catch (e) {
+    console.error("[PixaromaCrop] could not list the files for the run", e);
+  }
+  return result;
+};
+
 app.registerExtension({
   name: "Pixaroma.Crop",
 
@@ -372,7 +396,7 @@ app.registerExtension({
       try { meta = JSON.parse(cropJson) || {}; } catch {}
 
       const img = new Image();
-      img.crossOrigin = "anonymous";
+      img.crossOrigin = VIEW_IMG_CORS;
       img.onload = () => {
         const w = img.naturalWidth, h = img.naturalHeight;
         node._pixaromaLastImageDims = { w, h };
@@ -572,11 +596,15 @@ app.registerExtension({
         // Python node loads the source on every run and applies the panel's
         // current crop_w/h/x/y. This lets the user tweak crop dims after
         // pasting without re-opening the editor.
-        const r1 = await api.fetchApi("/pixaroma/api/crop/upload_src", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ project_id: projectId, image: dataURL }),
-        });
+        // FLOYO: to the team's files (see floyoUploadPng).
+        const r1 = FLOYO_SHARED_SERVER
+          ? await floyoUploadPng(dataURL, `crop_src_${projectId}.png`).then((path) => ({ ok: true, status: 200, json: async () => ({ path }) }),
+            () => ({ ok: false, status: 0 }))
+          : await api.fetchApi("/pixaroma/api/crop/upload_src", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ project_id: projectId, image: dataURL }),
+          });
         const d1 = r1.ok ? await r1.json().catch(() => ({})) : {};
         const srcPath = d1.path || "";
         // A refused upload (too big for the server) used to blank the node and

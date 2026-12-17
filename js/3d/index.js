@@ -25,6 +25,29 @@ import {
   installCanvasZoomPassthrough,
 } from "../shared/index.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
+import { floyoInputFiles } from "../shared/floyo.mjs";
+
+// FLOYO: the render is named inside the JSON state, and Floyo only fetches
+// files a prompt value names on its own. List it in one extra input (Python
+// ignores it). The models and the background are for the editor only.
+const _origGraphToPrompt = app.graphToPrompt;
+app.graphToPrompt = async function (...args) {
+  const result = await _origGraphToPrompt.apply(this, args);
+  try {
+    const out = result?.output || {};
+    for (const id in out) {
+      const entry = out[id];
+      if (entry?.class_type !== "Pixaroma3D") continue;
+      const raw = entry.inputs?.SceneWidget?.scene_json;
+      const meta = raw ? JSON.parse(raw) : null;
+      const files = meta && typeof meta === "object" ? floyoInputFiles([meta.composite_path]) : null;
+      if (files) entry.inputs.FloyoInputFiles = files;
+    }
+  } catch (e) {
+    console.error("[P3D] could not list the files for the run", e);
+  }
+  return result;
+};
 
 app.registerExtension({
   name: "Pixaroma.3DEditor",
