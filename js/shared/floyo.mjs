@@ -26,6 +26,46 @@ export function floyoInputFiles(names) {
   return refs.length ? ["__FLOYO_INPUT_FILES__", ...refs].join("\n") : null;
 }
 
+let _lifts = 0;
+let _saved = null;
+
+/** Floyo draws its sidebar, Run bar and buttons over the canvas frame, so a
+ *  full-screen editor opened inside the frame sits behind them. While the
+ *  editor's overlay is on the page, lift the frame above them. It goes back
+ *  when the returned function is called, or by itself once the overlay leaves
+ *  the page, so no way of closing the editor can leave the frame lifted.
+ *  Does nothing outside Floyo.
+ *  @param {HTMLElement} overlay  @returns {() => void} */
+export function floyoFrameOnTop(overlay) {
+  let box = null;
+  try {
+    box = window.parent?.floyo ? window.frameElement?.parentElement : null;
+  } catch (_e) {
+    box = null;
+  }
+  if (!box || !overlay) return () => {};
+  if (_lifts++ === 0) {
+    _saved = [box.style.position, box.style.zIndex];
+    box.style.position = "relative";
+    box.style.zIndex = "5000";
+  }
+  let done = false;
+  const lower = () => {
+    if (done) return;
+    done = true;
+    clearInterval(watch);
+    if (--_lifts === 0 && _saved) {
+      box.style.position = _saved[0];
+      box.style.zIndex = _saved[1];
+      _saved = null;
+    }
+  };
+  const watch = setInterval(() => {
+    if (!overlay.isConnected) lower();
+  }, 500);
+  return lower;
+}
+
 const STYLE_ID = "pix-floyo-style";
 
 /** Hide elements for good. A class with !important wins over the inline

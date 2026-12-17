@@ -19,7 +19,7 @@ import {
 // AI Background Removal panel builds. Without this import the whole
 // right sidebar fails to build and the editor won't open.
 import { PixaromaAPI } from "./api.mjs";
-import { FLOYO_SHARED_SERVER, floyoHide } from "../shared/floyo.mjs";
+import { FLOYO_SHARED_SERVER, floyoHide, floyoFrameOnTop } from "../shared/floyo.mjs";
 import { fetchBgRemovalInfo, buildBgRemovalDropdown } from "../framework/bg_removal_dropdown.mjs";
 import { pixAsset } from "../shared/api_url.mjs";
 import { PRESETS, NEUTRAL } from "./fx_engine.mjs";
@@ -763,6 +763,8 @@ export class PixaromaUI {
     };
     layout.onCleanup = () => {
       if (core._cleanupKeys) core._cleanupKeys();
+      if (core._floyoLower) core._floyoLower();
+      core._floyoLower = null;
     };
     core.overlay = layout.overlay;
     core.overlay.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -1625,6 +1627,8 @@ export class PixaromaUI {
     // MOUNT
     // =====================================================================
     layout.mount();
+    // FLOYO: keep the editor above Floyo's sidebar and Run bar while it is open.
+    core._floyoLower = floyoFrameOnTop(layout.overlay);
 
     // Keep brushPanel alias so core.js setMode() references still work
     core.brushPanel = core.eraserPanel;
