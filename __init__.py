@@ -433,7 +433,6 @@ _FLOYO_NOT_READY = (
     "PixaromaAIPrompt",          # AI Prompt
     "PixaromaVideoPrompt",       # Video Prompt
     "PixaromaMusicPrompt",       # Music Prompt
-    "PixaromaRemoveBackground",  # Remove Background
     "PixaromaH3LatentUpscale",   # H3 Latent Upscale
     "PixaromaH3Timeline",        # H3 Timeline
     "PixaromaH3LongVideo",       # H3 Long Video
