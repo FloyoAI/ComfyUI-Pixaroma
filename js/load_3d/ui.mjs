@@ -525,6 +525,9 @@ async function uploadTo3d(file, overwrite) {
   }
   const data = await res.json();
   const nameOut = data?.name || file.name;
+  // FLOYO: Floyo answers with the team-file name ("#inputs/3d/<file>"); keep it
+  // whole, it is the name a run fetches the file by.
+  if (nameOut.startsWith("#inputs/")) return nameOut;
   const sub = data?.subfolder || "3d";
   return `${sub}/${nameOut}`;
 }
