@@ -11,6 +11,7 @@ import {
 // restore path can build Groups without a placeholder-swap flicker.
 // (GLB / OBJ restore still needs the async loaders below.)
 import { prepareImportedGroup } from "./importer.mjs";
+import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
 
 // ─── Save / Restore ───────────────────────────────────────
 
@@ -249,7 +250,7 @@ Pixaroma3DEditor.prototype._restoreScene = function (jsonStr) {
       };
       this._syncBgSliders();
       // Load from server path — split into filename + subfolder for ComfyUI /view
-      const parts = d.bgImage.path.replace(/\\/g, "/").split("/");
+      const parts = d.bgImage.path.replace(/\\/g, "/").replace(/^#inputs\//, "").split("/");
       const fname = parts.pop();
       const subfolder = parts.join("/") || "pixaroma";
       const imgSrc = pixApiUrl(
@@ -796,7 +797,7 @@ Pixaroma3DEditor.prototype._showBgImage = function (src, autoFit) {
   if (!cont) return;
   cont.innerHTML = "";
   const img = document.createElement("img");
-  img.crossOrigin = "anonymous";
+  img.crossOrigin = VIEW_IMG_CORS;
   img.src = src;
   img.onload = () => {
     this._bgImg._natW = img.naturalWidth;

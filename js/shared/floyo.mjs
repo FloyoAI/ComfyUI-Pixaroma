@@ -4,7 +4,13 @@
 // Civitai, own LoRA pictures) are hidden here, and their routes are switched
 // off in server_routes.py (FLOYO-DISABLED).
 
+import { pixUpload } from "./api_url.mjs";
+
 export const FLOYO_SHARED_SERVER = true;
+
+/** crossOrigin for an <img> of a /view url. Floyo's file host serves the file
+ *  only with the user's cookie, which "anonymous" leaves out (the image fails). */
+export const VIEW_IMG_CORS = FLOYO_SHARED_SERVER ? "use-credentials" : "anonymous";
 
 /** Floyo fetches a run's input files before the run, but only files that a
  *  prompt value names on its own: a file named inside a node's JSON state is
@@ -24,6 +30,76 @@ export function floyoInputFiles(names) {
     if (ref && !refs.includes(ref)) refs.push(ref);
   }
   return refs.length ? ["__FLOYO_INPUT_FILES__", ...refs].join("\n") : null;
+}
+
+/** FLOYO: an editor's server folder is not where a run happens, and it is
+ *  shared by every team. Upload a PNG (data URL or bare base64) through core's
+ *  upload instead: Floyo routes it to the team's files and answers with
+ *  "#inputs/pixaroma/<file>", which Python joins onto the input folder exactly
+ *  where Floyo puts the file before a run.
+ *  @returns {Promise<string>} the "#inputs/..." name */
+export async function floyoUploadPng(dataURL, filename) {
+  return floyoUploadFile(dataURL, filename, "pixaroma", "image/png");
+}
+
+/** Any file (a data URL, or bare base64 of `mime`) into input/<subfolder> of
+ *  the team's files, the same way. @returns {Promise<string>} "#inputs/..." */
+export async function floyoUploadFile(dataURL, filename, subfolder, mime = "application/octet-stream") {
+  const src = String(dataURL || "");
+  const blob = await (await fetch(src.startsWith("data:") ? src : `data:${mime};base64,${src}`)).blob();
+  const body = new FormData();
+  body.append("image", new File([blob], filename, { type: blob.type || mime }));
+  body.append("type", "input");
+  body.append("subfolder", subfolder);
+  body.append("overwrite", "true");
+  const res = await pixUpload(body);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.name) throw new Error(data?.error || `upload failed (${res.status})`);
+  const name = String(data.name);
+  return name.startsWith("#inputs/") ? name : `#inputs/${subfolder}/${name.split("/").pop()}`;
+}
+
+/** File-name-safe id, as the server routes made them. */
+export const floyoSafeId = (id) => String(id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) || String(Date.now());
+
+let _lifts = 0;
+let _saved = null;
+
+/** Floyo draws its sidebar, Run bar and buttons over the canvas frame, so a
+ *  full-screen editor opened inside the frame sits behind them. While the
+ *  editor's overlay is on the page, lift the frame above them. It goes back
+ *  when the returned function is called, or by itself once the overlay leaves
+ *  the page, so no way of closing the editor can leave the frame lifted.
+ *  Does nothing outside Floyo.
+ *  @param {HTMLElement} overlay  @returns {() => void} */
+export function floyoFrameOnTop(overlay) {
+  let box = null;
+  try {
+    box = window.parent?.floyo ? window.frameElement?.parentElement : null;
+  } catch (_e) {
+    box = null;
+  }
+  if (!box || !overlay) return () => {};
+  if (_lifts++ === 0) {
+    _saved = [box.style.position, box.style.zIndex];
+    box.style.position = "relative";
+    box.style.zIndex = "5000";
+  }
+  let done = false;
+  const lower = () => {
+    if (done) return;
+    done = true;
+    clearInterval(watch);
+    if (--_lifts === 0 && _saved) {
+      box.style.position = _saved[0];
+      box.style.zIndex = _saved[1];
+      _saved = null;
+    }
+  };
+  const watch = setInterval(() => {
+    if (!overlay.isConnected) lower();
+  }, 500);
+  return lower;
 }
 
 const STYLE_ID = "pix-floyo-style";
