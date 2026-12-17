@@ -56,7 +56,7 @@ export async function floyoUploadFile(dataURL, filename, subfolder, mime = "appl
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.name) throw new Error(data?.error || `upload failed (${res.status})`);
   const name = String(data.name);
-  return name.startsWith("#inputs/") ? name : `#inputs/${subfolder}/${name.split("/").pop()}`;
+  return name.startsWith("#inputs/") ? name : `#inputs/${subfolder ? `${subfolder}/` : ""}${name.split("/").pop()}`;
 }
 
 /** File-name-safe id, as the server routes made them. */
