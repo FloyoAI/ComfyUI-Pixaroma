@@ -273,7 +273,12 @@ export class TextOverlayEditor {
       const layer = this.state;
       if (layer && typeof layer === "object") {
         for (const k of Object.keys(layer)) delete layer[k];
-        Object.assign(layer, snap);
+        // Copy key by key, skipping the ones that reach the prototype: the
+        // snapshot is workflow data, and a "__proto__" key would re-parent layer.
+        for (const [k, v] of Object.entries(snap && typeof snap === "object" ? snap : {})) {
+          if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+          layer[k] = v;
+        }
       } else {
         this.state = snap;
       }

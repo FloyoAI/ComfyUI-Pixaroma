@@ -862,7 +862,7 @@ AudioStudioEditor.prototype._disconnectUpstreamInput = function (inputName) {
   // which the editor's handler re-resolves the affected source for —
   // harmless here since we're called from _save() right before close.
   try { this.node.disconnectInput(idx); } catch (e) {
-    console.warn(`[Pixaroma] AudioReact: disconnectInput(${inputName}) failed:`, e);
+    console.warn("[Pixaroma] AudioReact: disconnectInput(%s) failed:", inputName, e);
   }
 };
 

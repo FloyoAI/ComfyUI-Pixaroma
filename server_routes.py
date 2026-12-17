@@ -2798,6 +2798,14 @@ def _lora_dirs():
 # civitai_hosts() in _lora_helpers.py. `.green` is deliberately absent: its API
 # 301-redirects straight back to civitai.com, so it is a redundant hop rather than
 # an independent route.
+#
+# The only URLs the by-hash lookup ever calls, one per host civitai_hosts() can
+# return. The host is part of each literal, so no value can redirect the request.
+_CIVITAI_BY_HASH_URLS = {
+    "civitai.com": "https://civitai.com/api/v1/model-versions/by-hash/{}",
+    "civitai.red": "https://civitai.red/api/v1/model-versions/by-hash/{}",
+}
+_SHA256_HEX_RE = re.compile(r"[0-9a-f]{64}")
 
 
 def _civitai_account_file():
@@ -3009,6 +3017,9 @@ async def api_lora_civitai(request):
     except Exception as exc:
         return web.json_response({"ok": False, "reason": "offline",
                                   "message": "Could not read the file: {}".format(exc)})
+    if not isinstance(sha, str) or not _SHA256_HEX_RE.fullmatch(sha):
+        return web.json_response({"ok": False, "reason": "offline",
+                                  "message": "Could not fingerprint the file."})
     try:
         import aiohttp
     except Exception:
@@ -3053,7 +3064,10 @@ async def api_lora_civitai(request):
     key_note = None
     for i, host in enumerate(hosts):
         last = i == len(hosts) - 1
-        url = "https://{}/api/v1/model-versions/by-hash/{}".format(host, sha)
+        url_template = _CIVITAI_BY_HASH_URLS.get(host)
+        if url_template is None:
+            continue
+        url = url_template.format(sha)
         try:
             async with aiohttp.ClientSession(timeout=timeout) as session:
                 async with session.get(url, headers=headers) as resp:
@@ -3854,7 +3868,9 @@ def _wf_cover_path(request, name):
 
 def _wf_cover_name(rel):
     """Stable per workflow, and safe as a filename whatever the path contains."""
-    return hashlib.sha1(rel.encode("utf-8")).hexdigest()[:16] + ".jpg"
+    # A file name, not a security check, so sha1 keeps existing covers found.
+    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
+    return hashlib.sha1(rel.encode("utf-8"), usedforsecurity=False).hexdigest()[:16] + ".jpg"
 
 
 def _wf_cover_referenced(meta, filename, skip_key=None):

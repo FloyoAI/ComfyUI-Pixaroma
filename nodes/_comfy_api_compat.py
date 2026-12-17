@@ -29,6 +29,10 @@ API_MODULES = ("comfy_api.v0_0_2", "comfy_api.latest")
 
 
 def _lookup(module_name, path):
+    # Only ComfyUI's own API package: every caller names a comfy_api module.
+    if not (module_name == "comfy_api" or module_name.startswith("comfy_api.")):
+        raise ImportError("not a comfy_api module: {!r}".format(module_name))
+    # nosemgrep: python.lang.security.audit.non-literal-import.non-literal-import
     value = importlib.import_module(module_name)
     for part in path.split("."):
         value = getattr(value, part)

@@ -647,7 +647,7 @@ Pixaroma3DEditor.prototype._rebuildCompositeGroup = function (obj) {
       this._updateLayers?.();
       this._updateShadowFrustum?.();
     } catch (e) {
-      console.warn(`[P3D] composite "${type}" rebuild failed`, e);
+      console.warn('[P3D] composite "%s" rebuild failed', type, e);
     }
   });
 };

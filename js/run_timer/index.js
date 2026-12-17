@@ -624,7 +624,7 @@ async function applyClockFont(node) {
     } catch (e) {
       if (node._rtFontGen !== gen) return;
       // The file itself failed to fetch or parse.
-      console.warn("[Run Timer Pixaroma] font '" + id + "' could not load:", (e && e.message) || e);
+      console.warn("[Run Timer Pixaroma] font '%s' could not load:", id, (e && e.message) || e);
       node._rtFontVar = null; node._rtFontKey = "";
     }
   }
@@ -814,7 +814,7 @@ function onScreen(node) {
 function warnOnce(node, where, e) {
   if (node && node._rtWarned === where) return;
   if (node) node._rtWarned = where;
-  console.warn("[Run Timer Pixaroma] " + where + " failed:", (e && e.message) || e);
+  console.warn("[Run Timer Pixaroma] %s failed:", where, (e && e.message) || e);
 }
 function loop() {
   let anyRunning = false;

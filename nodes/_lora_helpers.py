@@ -849,7 +849,9 @@ def custom_preview_name(name):
     key = custom_trigger_key(name)
     if not key:
         return ""
-    return hashlib.sha1(key.encode("utf-8", "replace")).hexdigest()[:16] + ".jpg"
+    # A file name, not a security check, so sha1 keeps existing previews found.
+    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
+    return hashlib.sha1(key.encode("utf-8", "replace"), usedforsecurity=False).hexdigest()[:16] + ".jpg"
 
 
 def is_custom_preview_name(name):
