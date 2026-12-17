@@ -252,10 +252,14 @@ function pyPatternToJs(pat) {
 // compiles without it (regex mode - escaped literals are always /u-safe). The
 // returned RegExp may still throw on a genuinely invalid pattern; the caller's
 // try/catch turns that into an "invalid regex" warning.
+// The pattern is the user's own rule (that is the feature) and runs in their own
+// tab; isCatastrophicRegex screens it first, and the server run has a timeout.
 function makeRegexU(pattern, flags) {
   try {
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     return new RegExp(pattern, flags + "u");
   } catch (_e) {
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     return new RegExp(pattern, flags);
   }
 }
@@ -272,9 +276,8 @@ function unboundedQuantAt(src, j) {
 // NESTED unbounded quantifier - an unbounded-quantified group whose body also
 // contains an unbounded quantifier, e.g. (a+)+ (a*)* (.*)* (\w+)+ - can take
 // exponential time on a non-matching input. This preview recomputes on EVERY
-// keystroke (and the SAME pattern runs server-side per Run, with no timeout), so
-// such a pattern freezes the tab / wedges the worker. A native regex can't be
-// time-limited, so we refuse the obvious nested-quantifier shapes and skip the
+// keystroke, so such a pattern freezes the tab (the server run has a timeout, but
+// costs up to that long). A native JS regex can't be time-limited, so we refuse the obvious nested-quantifier shapes and skip the
 // rule with a warning instead. MIRRORED 1:1 in
 // nodes/node_find_replace.py::_is_catastrophic_regex so the preview matches the
 // run. Heuristic, NOT complete: it catches the common accidental shapes, not
@@ -346,6 +349,8 @@ export function applyRulesJS(text, state) {
         // Escaped literals are always /u-safe, so always use /u here for
         // Python-matching Unicode case folding (fixes the non-whole-word literal
         // case that previously matched ASCII-only when ignoring case).
+        // `pat` is escapeRegex(find) plus fixed boundary assertions: no user syntax.
+        // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
         const re = new RegExp(pat, baseFlags + "u");
         // Literal replacement: insert repl verbatim (only $ is special in JS;
         // backslash is literal, matching Python's backslash-doubled safe_repl).

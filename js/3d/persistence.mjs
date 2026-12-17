@@ -567,7 +567,7 @@ Pixaroma3DEditor.prototype._addObjFromData = function (od) {
       this._updateLayers();
       this._updateShadowFrustum?.();
     } catch (e) {
-      console.warn(`[P3D] composite "${od.type}" restore failed`, e);
+      console.warn('[P3D] composite "%s" restore failed', od.type, e);
     }
     return;
   }

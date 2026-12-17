@@ -678,20 +678,27 @@ _TEXT_JOIN_FIELDS = {"PixaromaTextJoinTwo": 2, "PixaromaTextJoinThree": 3,
 _MAX_TEXT_NESTING = 8   # a Prompt fed by a Join fed by a Prompt... bounded
 
 _pix_mods = {}
+# The only siblings _pix_mod may import. Any other name gets None.
+_PIX_MOD_NAMES = frozenset({"_dropdown_helpers", "_prompt_reader_helpers",
+                            "node_text_join", "node_find_replace"})
 
 
 def _pix_mod(name):
     """Import a sibling module on first use (relative inside ComfyUI, flat when a
     test puts nodes/ on sys.path), or None. Lazy so this module still imports
     with no PIL: _prompt_reader_helpers imports it at module level."""
+    if name not in _PIX_MOD_NAMES:
+        return None
     if name not in _pix_mods:
         mod = None
         try:
+            # nosemgrep: python.lang.security.audit.non-literal-import.non-literal-import
             mod = importlib.import_module("." + name, __package__) if __package__ else None
         except Exception:
             mod = None
         if mod is None:
             try:
+                # nosemgrep: python.lang.security.audit.non-literal-import.non-literal-import
                 mod = importlib.import_module(name)
             except Exception:
                 mod = None

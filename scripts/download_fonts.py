@@ -18,6 +18,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = REPO_ROOT / "assets" / "fonts"
+FONTS_URL_PREFIX = "https://github.com/google/fonts/raw/main/"
 
 # (output filename, raw URL) - filenames are cleaned (no brackets) for portability.
 FONTS = [
@@ -53,9 +54,13 @@ def main():
         dest = FONTS_DIR / name
         print(f"downloading {name} ...", end=" ", flush=True)
         try:
+            # FONTS is a fixed list; refuse anything else (file://, other hosts).
+            if not url.startswith(FONTS_URL_PREFIX):
+                raise ValueError("not a google/fonts URL")
             req = urllib.request.Request(
                 url, headers={"User-Agent": "ComfyUI-Pixaroma-font-fetch/1.0"}
             )
+            # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = resp.read()
             dest.write_bytes(data)

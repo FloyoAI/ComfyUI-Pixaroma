@@ -66,7 +66,9 @@ def copy_dir_name(parent_real: str) -> str:
     base = os.path.basename(str(parent_real).rstrip("\\/")) or "folder"
     base = re.sub(r"[^A-Za-z0-9 _.-]", "_", base).strip(" .") or "folder"
     key = os.path.normcase(str(parent_real)).encode("utf-8", "surrogatepass")
-    return "{}_{}".format(base[:40], hashlib.sha1(key).hexdigest()[:8])
+    # A folder name, not a security check, so sha1 keeps existing copy folders.
+    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
+    return "{}_{}".format(base[:40], hashlib.sha1(key, usedforsecurity=False).hexdigest()[:8])
 
 
 def _split_value(image):

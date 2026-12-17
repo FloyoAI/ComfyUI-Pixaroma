@@ -13,6 +13,17 @@ vs $1 in JS) and is a documented preview-parity carve-out.
 import json
 import re
 
+try:
+    # Ships with ComfyUI (transformers requires it). Unlike re, it can stop a
+    # match that runs too long, so a slow user pattern cannot hold a shared worker.
+    import regex as _regex
+except Exception:
+    _regex = None
+
+# How long one regex rule may run on the server before it is skipped.
+_REGEX_TIMEOUT_S = 2.0
+_REGEX_ERRORS = (re.error,) + ((_regex.error,) if _regex is not None else ())
+
 # Chars of input/output stored + sent for the on-node preview. The actual STRING
 # output passed downstream is NEVER capped - only the preview sample is bounded
 # so it can't bloat the workflow file or the websocket payload.
@@ -104,10 +115,10 @@ def _is_catastrophic_regex(src):
 
     Flags a NESTED unbounded quantifier (an unbounded-quantified group whose body
     also contains an unbounded quantifier, e.g. (a+)+ (a*)* (.*)* (\\w+)+ ), which
-    can backtrack exponentially. This runs server-side on every Run with NO
-    timeout, so such a pattern would wedge the worker; we skip the rule + warn
-    instead. Heuristic, not complete; low false-positive rate (a nested unbounded
-    quantifier is always redundant, so real patterns don't use it). Must stay in
+    can backtrack exponentially. We skip the rule + warn instead, so the run
+    matches the preview. Heuristic, not complete: _REGEX_TIMEOUT_S is the
+    server's backstop for the shapes it misses. Low false-positive rate (a
+    nested unbounded quantifier is always redundant, so real patterns don't use it). Must stay in
     lockstep with the JS version so the on-node preview matches the run.
     """
     stack = []  # one dict per open group; "inner" = body has an unbounded quant
@@ -193,7 +204,12 @@ def _apply_rules(text, state):
                             "(nested quantifier) - simplify it" % (idx + 1)
                         )
                         continue
-                    out = re.sub(find, repl, out, flags=flags)
+                    # The heuristic above misses overlapping alternation such as
+                    # (a|a)+$, which re backtracks on for hours; the timeout does not.
+                    if _regex is not None:
+                        out = _regex.sub(find, repl, out, flags=flags, timeout=_REGEX_TIMEOUT_S)
+                    else:
+                        out = re.sub(find, repl, out, flags=flags)
                 else:
                     pattern = re.escape(find)
                     if whole_word:
@@ -202,7 +218,12 @@ def _apply_rules(text, state):
                     # containing "\1" or "\g<1>" is not interpreted as a backref.
                     safe_repl = repl.replace("\\", "\\\\")
                     out = re.sub(pattern, safe_repl, out, flags=flags)
-            except re.error as exc:
+            except TimeoutError:
+                warnings.append(
+                    "Rule %d: pattern took too long and was skipped - simplify it" % (idx + 1)
+                )
+                continue
+            except _REGEX_ERRORS as exc:
                 warnings.append("Rule %d: invalid regex (%s)" % (idx + 1, exc))
                 continue
 

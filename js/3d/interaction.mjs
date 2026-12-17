@@ -759,7 +759,7 @@ Pixaroma3DEditor.prototype._applySnap = function (state) {
         this._updateLayers();
         this._updateShadowFrustum?.();
       } catch (e) {
-        console.warn(`[P3D] composite "${d.type}" undo restore failed`, e);
+        console.warn('[P3D] composite "%s" undo restore failed', d.type, e);
       }
       return;
     }
