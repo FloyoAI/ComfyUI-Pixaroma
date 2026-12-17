@@ -4,6 +4,7 @@ import { attachVideoSnapshot } from "../shared/video_snapshot.mjs";
 import { applyAdaptiveCanvasOnly,
   installCanvasZoomPassthrough, installNodeAccent, registerNodeAccent,
 } from "../shared/index.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadFile } from "../shared/floyo.mjs";
 
 // Load Video Frame Pixaroma — pick ONE exact frame out of a video and output it
 // as an image (a "Load Image, but for video"). The node body shows a preview of
@@ -74,7 +75,8 @@ function previewUrlFromWidget(node) {
   const w = node.widgets?.find((x) => x.name === "video");
   const val = w?.value;
   if (!val || typeof val !== "string") return null;
-  const norm = val.replace(/\\/g, "/");
+  // FLOYO: a team file ("#inputs/<file>") is viewed under input/.
+  const norm = val.replace(/\\/g, "/").replace(/^#inputs\//, "");
   const i = norm.lastIndexOf("/");
   const filename = i >= 0 ? norm.slice(i + 1) : norm;
   const subfolder = i >= 0 ? norm.slice(0, i) : "";
@@ -179,6 +181,9 @@ async function fetchMeta(node) {
   const val = vw?.value;
   if (!val) { node._pixLvfMeta = null; updateBar(node); return; }
   node._pixLvfMetaFor = val;
+  // FLOYO: the /meta route reads the file on this server, which does not have
+  // the team's files (and the route is off). The frame number still works.
+  if (FLOYO_SHARED_SERVER) { node._pixLvfMeta = null; updateBar(node); return; }
   try {
     const res = await fetch(
       pixApiUrl(`/pixaroma/api/load_video_frame/meta?video=${encodeURIComponent(val)}`)
@@ -280,7 +285,11 @@ async function uploadVideo(node) {
     fd.append("file", file, file.name);
     try {
       // Reuse Load Video's upload route (saves into input/ root).
-      const res = await fetch(pixApiUrl("/pixaroma/api/load_video/upload"), { method: "POST", body: fd });
+      // FLOYO: to the team's files through core's upload, same answer shape.
+      const res = FLOYO_SHARED_SERVER
+        ? await floyoUploadFile(file, file.name, "").then((name) => ({ ok: true, json: async () => ({ name }) }),
+          (e) => ({ ok: false, status: 0, json: async () => ({ error: `Upload failed (${e?.message || e})` }) }))
+        : await fetch(pixApiUrl("/pixaroma/api/load_video/upload"), { method: "POST", body: fd });
       if (!res.ok) {
         let msg = `Upload failed (HTTP ${res.status})`;
         try { msg = (await res.json()).error || msg; } catch {}
