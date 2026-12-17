@@ -39,18 +39,24 @@ export function floyoInputFiles(names) {
  *  where Floyo puts the file before a run.
  *  @returns {Promise<string>} the "#inputs/..." name */
 export async function floyoUploadPng(dataURL, filename) {
+  return floyoUploadFile(dataURL, filename, "pixaroma", "image/png");
+}
+
+/** Any file (a data URL, or bare base64 of `mime`) into input/<subfolder> of
+ *  the team's files, the same way. @returns {Promise<string>} "#inputs/..." */
+export async function floyoUploadFile(dataURL, filename, subfolder, mime = "application/octet-stream") {
   const src = String(dataURL || "");
-  const blob = await (await fetch(src.startsWith("data:") ? src : `data:image/png;base64,${src}`)).blob();
+  const blob = await (await fetch(src.startsWith("data:") ? src : `data:${mime};base64,${src}`)).blob();
   const body = new FormData();
-  body.append("image", new File([blob], filename, { type: "image/png" }));
+  body.append("image", new File([blob], filename, { type: blob.type || mime }));
   body.append("type", "input");
-  body.append("subfolder", "pixaroma");
+  body.append("subfolder", subfolder);
   body.append("overwrite", "true");
   const res = await pixUpload(body);
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.name) throw new Error(data?.error || `upload failed (${res.status})`);
   const name = String(data.name);
-  return name.startsWith("#inputs/") ? name : `#inputs/pixaroma/${name.split("/").pop()}`;
+  return name.startsWith("#inputs/") ? name : `#inputs/${subfolder}/${name.split("/").pop()}`;
 }
 
 /** File-name-safe id, as the server routes made them. */

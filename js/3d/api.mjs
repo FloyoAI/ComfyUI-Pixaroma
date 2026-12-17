@@ -13,9 +13,21 @@
 // pixApiUrl is for URLs we hand to fetch/import/img.src OURSELVES, not for
 // routes passed to fetchApi.
 import { api } from "../../../scripts/api.js";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoUploadFile, floyoSafeId } from "../shared/floyo.mjs";
+
+// FLOYO: every file goes to the team's files instead (see floyoUploadPng); the
+// answers keep the shape the routes gave.
+async function floyoAnswer(key, upload) {
+  try {
+    return { status: "success", [key]: await upload() };
+  } catch (e) {
+    return { status: "error", msg: e?.message || String(e) };
+  }
+}
 
 export class ThreeDAPI {
   static async saveRender(projectId, dataURL) {
+    if (FLOYO_SHARED_SERVER) return floyoAnswer("composite_path", () => floyoUploadPng(dataURL, `3d_composite_${floyoSafeId(projectId)}.png`));
     const res = await api.fetchApi("/pixaroma/api/3d/save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -25,6 +37,7 @@ export class ThreeDAPI {
   }
 
   static async uploadBgImage(projectId, dataURL) {
+    if (FLOYO_SHARED_SERVER) return floyoAnswer("path", () => floyoUploadPng(dataURL, `3d_bg_${floyoSafeId(projectId)}.png`));
     const res = await api.fetchApi("/pixaroma/api/3d/bg_upload", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -39,6 +52,12 @@ export class ThreeDAPI {
   // where `path` is the `pixaroma/...` subfolder-relative URL suitable
   // for /view?type=input&subfolder=...&filename=...
   static async uploadModel(projectId, filename, dataURL) {
+    if (FLOYO_SHARED_SERVER) {
+      // Same folder and name rule as the route, so an OBJ's .mtl and textures keep their links.
+      const safeName = String(filename || "").replace(/[^a-zA-Z0-9_\-. ]/g, "_");
+      const res = await floyoAnswer("path", () => floyoUploadFile(dataURL, safeName, `pixaroma/${floyoSafeId(projectId)}/models`));
+      return res.status === "success" ? { ...res, filename: safeName } : res;
+    }
     const res = await api.fetchApi("/pixaroma/api/3d/model_upload", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
