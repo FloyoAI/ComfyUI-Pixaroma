@@ -58,6 +58,10 @@ def _resolve_inline(rel_path, what: str) -> str:
     (path-containment.md #11b).
     """
     root = str(PIXAROMA_INPUT_ROOT)
+    # FLOYO: a team file ("#inputs/...") sits where Floyo puts it before the run,
+    # under the input folder itself.
+    if isinstance(rel_path, str) and rel_path.startswith("#inputs/"):
+        root = folder_paths.get_input_directory()
     candidate = safe_join(root, rel_path)
     if candidate is None:
         raise ValueError(
@@ -177,7 +181,7 @@ class PixaromaAudioStudio:
     FUNCTION = "generate"
     CATEGORY = "👑 Pixaroma/🎨 Editors"
 
-    def generate(self, studio_json="{}", image=None, audio=None):
+    def generate(self, studio_json="{}", image=None, audio=None, **kwargs):
         try:
             cfg = json.loads(studio_json or "{}")
         except json.JSONDecodeError as exc:

@@ -42,11 +42,11 @@ export async function floyoUploadPng(dataURL, filename) {
   return floyoUploadFile(dataURL, filename, "pixaroma", "image/png");
 }
 
-/** Any file (a data URL, or bare base64 of `mime`) into input/<subfolder> of
+/** Any file (a Blob, a data URL, or bare base64 of `mime`) into input/<subfolder> of
  *  the team's files, the same way. @returns {Promise<string>} "#inputs/..." */
 export async function floyoUploadFile(dataURL, filename, subfolder, mime = "application/octet-stream") {
-  const src = String(dataURL || "");
-  const blob = await (await fetch(src.startsWith("data:") ? src : `data:${mime};base64,${src}`)).blob();
+  const src = dataURL instanceof Blob ? null : String(dataURL || "");
+  const blob = src === null ? dataURL : await (await fetch(src.startsWith("data:") ? src : `data:${mime};base64,${src}`)).blob();
   const body = new FormData();
   body.append("image", new File([blob], filename, { type: blob.type || mime }));
   body.append("type", "input");

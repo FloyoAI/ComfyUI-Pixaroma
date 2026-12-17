@@ -421,7 +421,6 @@ _FLOYO_NOT_OFFERED = (
 # AI nodes need models Floyo does not host, and LoRA Loader lists the server's own
 # LoRA folder, which is empty on Floyo. Remove a line once that node works.
 _FLOYO_NOT_READY = (
-    "PixaromaAudioStudio",       # AudioReact
     "PixaromaLoadVideo",         # Load Video
     "PixaromaLoadVideoFrame",    # Load Video Frame
     "PixaromaXYPlot",            # XY Plot
