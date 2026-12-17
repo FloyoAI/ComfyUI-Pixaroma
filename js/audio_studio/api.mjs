@@ -3,6 +3,7 @@
 
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { comboViewRoute } from "../shared/view_url.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadFile, floyoSafeId } from "../shared/floyo.mjs";
 
 const UPLOAD_ENDPOINT  = "/pixaroma/api/audio_studio/upload";
 const SYSINFO_ENDPOINT = "/pixaroma/api/audio_studio/sysinfo";
@@ -38,6 +39,12 @@ export async function getSysInfo() {
  * @returns {Promise<{path: string}>} — relative path under input/pixaroma/
  */
 export async function uploadSource(nodeId, kind, blob, filename) {
+  // FLOYO: to the team's files (see floyoUploadFile). A name of its own per
+  // upload: the folder is shared by every workflow of the team.
+  if (FLOYO_SHARED_SERVER) {
+    const ext = String(filename || "").includes(".") ? filename.split(".").pop().toLowerCase() : "bin";
+    return { path: await floyoUploadFile(blob, `${kind}_${Date.now()}.${ext}`, `pixaroma/audio_studio/${floyoSafeId(nodeId)}`) };
+  }
   const fd = new FormData();
   fd.append("node_id", String(nodeId));
   fd.append("kind", kind);
@@ -107,9 +114,11 @@ export function getUpstreamImageUrl(graph, node) {
 export function getInlineSourceUrl(path) {
   if (!path) return null;
   // path looks like "audio_studio/<id>/image.png" — split into subfolder + filename
-  const parts = path.split("/");
+  // FLOYO: a team file ("#inputs/<folders>/<file>") is viewed under input/.
+  const team = path.startsWith("#inputs/");
+  const parts = (team ? path.slice(8) : path).split("/");
   const filename = parts.pop();
-  const subfolder = ["pixaroma", ...parts].join("/");
+  const subfolder = (team ? parts : ["pixaroma", ...parts]).join("/");
   return pixApiUrl(`/view?filename=${encodeURIComponent(filename)}` +
          `&type=input&subfolder=${encodeURIComponent(subfolder)}` +
          `&t=${Date.now()}`);

@@ -5,6 +5,7 @@ import { pixApiUrl } from "../shared/api_url.mjs";
 // A LoadImage value can carry a subfolder or a type annotation: a raw value 404s
 // (image-pickers.md #4). Both upstream URL builders below go through this.
 import { comboViewRoute } from "../shared/view_url.mjs";
+import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
 const PH_COLORS = ["#4A90D9", "#E07B54", "#7DC97A", "#C06BC9", "#E8C547"];
 
 PixaromaEditor.prototype._nextPlaceholderIndex = function () {
@@ -208,7 +209,7 @@ PixaromaEditor.prototype.previewPlaceholderInput = function (layerId) {
   if (!url) return;
 
   const img = new Image();
-  img.crossOrigin = "Anonymous";
+  img.crossOrigin = VIEW_IMG_CORS;
   img.onload = () => {
     const origPhW = layer.img.width;
     const origPhH = layer.img.height;
