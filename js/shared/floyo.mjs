@@ -8,6 +8,10 @@ import { pixUpload } from "./api_url.mjs";
 
 export const FLOYO_SHARED_SERVER = true;
 
+/** crossOrigin for an <img> of a /view url. Floyo's file host serves the file
+ *  only with the user's cookie, which "anonymous" leaves out (the image fails). */
+export const VIEW_IMG_CORS = FLOYO_SHARED_SERVER ? "use-credentials" : "anonymous";
+
 /** Floyo fetches a run's input files before the run, but only files that a
  *  prompt value names on its own: a file named inside a node's JSON state is
  *  not fetched, and the node then finds nothing. This lists such names in

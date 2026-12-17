@@ -2,6 +2,7 @@
 import { PixaromaEditor } from "./core.mjs";
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { applyFx, isNeutral, fxSeed } from "./fx_engine.mjs";
+import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
 
 // Clone a layer for history restore. Shallow-copy the layer, but DEEP-copy the
 // mutable sub-objects the panels edit IN PLACE (adjustments / textState /
@@ -486,7 +487,7 @@ PixaromaEditor.prototype.attemptRestore = async function () {
       }
 
       const img = new Image();
-      img.crossOrigin = "Anonymous";
+      img.crossOrigin = VIEW_IMG_CORS;
       const fileNameOnly = mLayer.src ? mLayer.src.split(/[\\/]/).pop() : "";
 
       img.onload = () => {
