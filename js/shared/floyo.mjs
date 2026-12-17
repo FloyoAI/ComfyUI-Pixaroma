@@ -4,6 +4,8 @@
 // Civitai, own LoRA pictures) are hidden here, and their routes are switched
 // off in server_routes.py (FLOYO-DISABLED).
 
+import { pixUpload } from "./api_url.mjs";
+
 export const FLOYO_SHARED_SERVER = true;
 
 /** Floyo fetches a run's input files before the run, but only files that a
@@ -25,6 +27,30 @@ export function floyoInputFiles(names) {
   }
   return refs.length ? ["__FLOYO_INPUT_FILES__", ...refs].join("\n") : null;
 }
+
+/** FLOYO: an editor's server folder is not where a run happens, and it is
+ *  shared by every team. Upload a PNG (data URL or bare base64) through core's
+ *  upload instead: Floyo routes it to the team's files and answers with
+ *  "#inputs/pixaroma/<file>", which Python joins onto the input folder exactly
+ *  where Floyo puts the file before a run.
+ *  @returns {Promise<string>} the "#inputs/..." name */
+export async function floyoUploadPng(dataURL, filename) {
+  const src = String(dataURL || "");
+  const blob = await (await fetch(src.startsWith("data:") ? src : `data:image/png;base64,${src}`)).blob();
+  const body = new FormData();
+  body.append("image", new File([blob], filename, { type: "image/png" }));
+  body.append("type", "input");
+  body.append("subfolder", "pixaroma");
+  body.append("overwrite", "true");
+  const res = await pixUpload(body);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.name) throw new Error(data?.error || `upload failed (${res.status})`);
+  const name = String(data.name);
+  return name.startsWith("#inputs/") ? name : `#inputs/pixaroma/${name.split("/").pop()}`;
+}
+
+/** File-name-safe id, as the server routes made them. */
+export const floyoSafeId = (id) => String(id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) || String(Date.now());
 
 let _lifts = 0;
 let _saved = null;
