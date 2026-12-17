@@ -6,7 +6,10 @@ import { getUpstreamImageUrl, getInlineSourceUrl, uploadSource, getSysInfo } fro
 import { createEditorLayout, createButton } from "../framework/index.mjs";
 import { UI_ICON } from "../framework/theme.mjs";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
-import { VIEW_IMG_CORS, floyoFrameOnTop } from "../shared/floyo.mjs";
+import { VIEW_IMG_CORS, floyoFrameOnTop, FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
+
+// FLOYO: Floyo's file host serves a /view file only with the user's cookie.
+const VIEW_FETCH = FLOYO_SHARED_SERVER ? { credentials: "include" } : {};
 
 const BRAND_ORANGE = "#f66744";
 const BRAND_RED    = "#e74c3c";
@@ -1011,7 +1014,7 @@ AudioStudioEditor.prototype._resolveAudioSource = async function () {
 
   if (this.cfg.audio_force_inline && this.cfg.audio_path) {
     try {
-      const r = await fetch(getInlineSourceUrl(this.cfg.audio_path));
+      const r = await fetch(getInlineSourceUrl(this.cfg.audio_path), VIEW_FETCH);
       const blob = await r.blob();
       await this.loadAudioBlob(blob);
       this._updatePill(
@@ -1026,7 +1029,7 @@ AudioStudioEditor.prototype._resolveAudioSource = async function () {
   }
   if (upstreamUrl) {
     try {
-      const r = await fetch(upstreamUrl);
+      const r = await fetch(upstreamUrl, VIEW_FETCH);
       const blob = await r.blob();
       await this.loadAudioBlob(blob);
       this._updatePill(this.audioPill, "Audio: Upstream", true);
@@ -1037,7 +1040,7 @@ AudioStudioEditor.prototype._resolveAudioSource = async function () {
   }
   if (this.cfg.audio_path) {
     try {
-      const r = await fetch(getInlineSourceUrl(this.cfg.audio_path));
+      const r = await fetch(getInlineSourceUrl(this.cfg.audio_path), VIEW_FETCH);
       const blob = await r.blob();
       await this.loadAudioBlob(blob);
       this._updatePill(this.audioPill, `Audio: Inline (${fname})`, false);
