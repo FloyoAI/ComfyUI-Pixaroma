@@ -8,6 +8,7 @@ import { AudioStudioEditor } from "./core.mjs";
 import "./ui.mjs";
 import "./transport.mjs";
 import "./render.mjs";
+import { floyoInputFiles } from "../shared/floyo.mjs";
 
 const STATE_KEY = "audioStudioState";
 
@@ -113,6 +114,10 @@ app.registerExtension({
           const state = node?.properties?.[STATE_KEY] ?? DEFAULT_CFG;
           entry.inputs = entry.inputs || {};
           entry.inputs.studio_json = JSON.stringify(state);
+          // FLOYO: the inline picture and sound are named inside studio_json, and
+          // Floyo only fetches files a prompt value names on its own.
+          const files = floyoInputFiles([state?.image_path, state?.audio_path]);
+          if (files) entry.inputs.FloyoInputFiles = files;
         }
       } catch (e) {
         console.warn("[Pixaroma] AudioStudio graphToPrompt hook failed:", e);

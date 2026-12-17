@@ -1,4 +1,5 @@
 import { api } from "../../../scripts/api.js";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoSafeId as safeId } from "../shared/floyo.mjs";
 
 // NOTE: pass fetchApi the BARE route - do NOT wrap it in pixApiUrl().
 // fetchApi already ends with `this.apiURL(route)`, so wrapping applies the
@@ -32,6 +33,7 @@ export const PixaromaAPI = {
   },
 
   async uploadLayer(id, b64) {
+    if (FLOYO_SHARED_SERVER) return { path: await floyoUploadPng(b64, `layer_${safeId(id)}.png`) };
     const res = await api.fetchApi("/pixaroma/api/layer/upload", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -41,6 +43,13 @@ export const PixaromaAPI = {
   },
 
   async saveProject(projId, finalDataURL) {
+    if (FLOYO_SHARED_SERVER) {
+      try {
+        return { status: "success", composite_path: await floyoUploadPng(finalDataURL, `composite_${safeId(projId)}.png`) };
+      } catch (e) {
+        return { status: "error", error: e?.message || String(e) };
+      }
+    }
     const res = await api.fetchApi("/pixaroma/api/project/save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
