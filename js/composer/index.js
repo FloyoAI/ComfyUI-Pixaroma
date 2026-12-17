@@ -27,7 +27,7 @@ import { getUpstreamImageUrlForNode } from "./placeholder.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
-import { floyoInputFiles } from "../shared/floyo.mjs";
+import { floyoInputFiles, VIEW_IMG_CORS } from "../shared/floyo.mjs";
 
 // FLOYO: the layers, masks and composite are named inside the JSON state, and
 // Floyo only fetches files a prompt value names on its own. List them in one
@@ -344,14 +344,14 @@ app.registerExtension({
       loadList.forEach((item, i) => {
         if (item.url) {
           const img = new Image();
-          img.crossOrigin = "Anonymous";
+          img.crossOrigin = VIEW_IMG_CORS;
           img.onload = () => { images[i] = img; dbg("  img loaded", i, img.naturalWidth + "x" + img.naturalHeight); check(); };
           img.onerror = (e) => { dbg("  img FAILED", i, item.url.substring(0, 80)); check(); };
           img.src = item.url;
         }
         if (item.maskUrl) {
           const msk = new Image();
-          msk.crossOrigin = "Anonymous";
+          msk.crossOrigin = VIEW_IMG_CORS;
           msk.onload = () => { maskImages[i] = msk; check(); };
           msk.onerror = check;
           msk.src = item.maskUrl;
