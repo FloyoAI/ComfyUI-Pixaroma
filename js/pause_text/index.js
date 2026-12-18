@@ -14,6 +14,7 @@ import {
   getState, setGate, setText, setModelText, revertText, STATE_PROP,
 } from "./state.mjs";
 import { applyGateMode } from "./prune.mjs";
+import { floyoQueueRun } from "../shared/floyo.mjs";
 import {
   buildPauseTextWidget, renderPause, syncText, flashIcon, statusText, NODE_MIN_W, nodeMinH,
 } from "./ui.mjs";
@@ -140,15 +141,27 @@ async function queueWithMode(node, mode) {
   node._pixPtSubmitMode = mode;
   node._pixPtBusy = mode === "continue" ? "Continuing…" : "Regenerating…";
   renderPause(node);
+  clearTimeout(node._pixPtSubmitTimer);
   try {
+    // FLOYO: let Floyo queue the run so its results reach the canvas. Floyo
+    // submits after this returns: the submit hook below ends the one-shot once
+    // it has pruned the prompt, or 60 s pass (Floyo refused the run).
+    if (floyoQueueRun([String(node.id)])) {
+      node._pixPtSubmitTimer = setTimeout(() => endSubmit(node), 60000);
+      return;
+    }
     await app.queuePrompt(0, 1);
   } catch (err) {
     console.error("[Pause Text] queue failed", err);
-  } finally {
-    node._pixPtSubmitMode = null;
-    node._pixPtBusy = null;
-    renderPause(node);
   }
+  endSubmit(node);
+}
+
+function endSubmit(node) {
+  clearTimeout(node._pixPtSubmitTimer);
+  node._pixPtSubmitMode = null;
+  node._pixPtBusy = null;
+  renderPause(node);
 }
 
 // Brief status message, cleared after 2.5s (Copy / no-seed feedback).
@@ -487,7 +500,7 @@ function collectGates(out) {
       mode = "pass";
     }
     const editedText = node ? editedTextOf(node) : "";
-    gates.push({ id, entry, mode, editedText });
+    gates.push({ id, entry, mode, editedText, node });
   }
   return gates;
 }
@@ -548,6 +561,19 @@ if (!api._pixPtQueueWrapped) {
             inputKey: "text",
             editedText: g.editedText,
           });
+        }
+        // FLOYO: a Continue / Regenerate queued through Floyo names only its
+        // gate as the target: run every output the prune kept, then end the
+        // one-shot (it outlived queueWithMode, see there).
+        const shots = gates.filter((g) => g.node?._pixPtSubmitMode);
+        if (shots.length) {
+          if (isOutput && args[2]?.partialExecutionTargets) {
+            args[2] = {
+              ...args[2],
+              partialExecutionTargets: Object.keys(out).filter((id) => isOutput(out[id]?.class_type)),
+            };
+          }
+          for (const g of shots) endSubmit(g.node);
         }
       }
     } catch (err) {
