@@ -39,3 +39,17 @@ export function floyoHide(...els) {
   }
   for (const e of els) if (e && e.classList) e.classList.add("pix-floyo-off");
 }
+
+/** Start a run the way Floyo's own Run button does. A run that node code starts
+ *  with app.queuePrompt does run, but Floyo's app does not track it, so its
+ *  results never reach the canvas. Floyo's parent app queues it instead and
+ *  sends the prompt a moment AFTER this returns, so a one-shot setting that the
+ *  prompt hooks read must stay set until they have read it.
+ *  @param {Array<string>} targets  output node ids to run
+ *  @returns {boolean} false when not on Floyo (then queue the normal way) */
+export function floyoQueueRun(targets) {
+  const floyo = window.parent !== window ? window.parent.floyo : null;
+  if (typeof floyo?.enqueuePartialRun !== "function") return false;
+  floyo.enqueuePartialRun(0, 1, targets);
+  return true;
+}
