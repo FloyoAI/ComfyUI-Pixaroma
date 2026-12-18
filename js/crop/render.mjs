@@ -2,6 +2,7 @@
 // Pixaroma Image Crop Editor — Render (canvas rendering, aspect ratio, save)
 // ============================================================
 import { CropEditor, BRAND, RATIOS, SNAPS, CropAPI, warnCropUploadRefused } from "./core.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoSafeId, VIEW_IMG_CORS } from "../shared/floyo.mjs";
 
 const proto = CropEditor.prototype;
 
@@ -23,7 +24,7 @@ proto._loadImageFromDataURL = function (dataURL, filename) {
 
 proto._loadImageFromURL = function (url, onDone) {
   const img = new Image();
-  img.crossOrigin = "anonymous";
+  img.crossOrigin = VIEW_IMG_CORS;
   img.onload = () => {
     this.img = img;
     this.imgW = img.naturalWidth;
@@ -39,6 +40,11 @@ proto._loadImageFromURL = function (url, onDone) {
 
 proto._uploadSourceImage = async function (dataURL) {
   try {
+    // FLOYO: to the team's files (see floyoUploadPng).
+    if (FLOYO_SHARED_SERVER) {
+      this._srcPath = await floyoUploadPng(dataURL, `crop_src_${floyoSafeId(this.projectId)}.png`);
+      return;
+    }
     const { api } = await import("../../../scripts/api.js");
     const res = await api.fetchApi("/pixaroma/api/crop/upload_src", {
       method: "POST",

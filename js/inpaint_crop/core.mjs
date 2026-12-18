@@ -12,6 +12,7 @@ import {
 } from "../framework/index.mjs";
 import { pixConfirm } from "../shared/confirm_dialog.mjs";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoSafeId, floyoFrameOnTop } from "../shared/floyo.mjs";
 import { app } from "../../../scripts/app.js";
 
 import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
@@ -42,6 +43,11 @@ export function warnInpaintUploadRefused(status, dataURLLength) {
 
 export const InpaintAPI = {
   async uploadSrc(projectId, dataURL) {
+    // FLOYO: to the team's files (see floyoUploadPng).
+    if (FLOYO_SHARED_SERVER) {
+      return floyoUploadPng(dataURL, `inpaint_src_${floyoSafeId(projectId)}.png`)
+        .then((path) => ({ path, http_status: 200 }), () => ({ http_status: 0 }));
+    }
     const { api } = await import("../../../scripts/api.js");
     const res = await api.fetchApi("/pixaroma/api/inpaint/upload_src", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -52,6 +58,7 @@ export const InpaintAPI = {
     return { ...data, http_status: res.status };
   },
   async saveMask(projectId, dataURL) {
+    if (FLOYO_SHARED_SERVER) return { path: await floyoUploadPng(dataURL, `inpaint_mask_${floyoSafeId(projectId)}.png`) };
     const { api } = await import("../../../scripts/api.js");
     const res = await api.fetchApi("/pixaroma/api/inpaint/save_mask", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -130,6 +137,8 @@ export class InpaintCropEditor {
 
     this._buildUI();
     this.layout.mount();
+    // FLOYO: keep the editor above Floyo's sidebar and Run bar while it is open.
+    this._floyoLower = floyoFrameOnTop(this.layout.overlay);
     this._undoGuardOff = installGraphUndoGuard(() => !!this.el.overlay?.isConnected);
 
     let sourceURL = null;
@@ -234,6 +243,7 @@ export class InpaintCropEditor {
     layout.onSaveToDisk = () => { this._diskSavePending = true; this._save(); };
     layout.onCleanup = () => {
       if (this._undoGuardOff) { this._undoGuardOff(); this._undoGuardOff = null; }
+      if (this._floyoLower) { this._floyoLower(); this._floyoLower = null; }
       this._unbindKeys();
       if (this.onClose) this.onClose();
     };

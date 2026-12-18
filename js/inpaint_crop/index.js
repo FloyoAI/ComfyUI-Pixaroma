@@ -16,6 +16,7 @@ import {
   downloadDataURL, applyAdaptiveCanvasOnly,
   installCanvasZoomPassthrough, onRouterChanged,
 } from "../shared/index.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoInputFiles } from "../shared/floyo.mjs";
 
 const SIZE_MODE_MAP = {
   "keep shape (long side)": "keep",
@@ -347,6 +348,29 @@ function findActiveNode() {
   return null;
 }
 
+// FLOYO: the source and the painted mask are named inside the JSON state, and
+// Floyo only fetches files a prompt value names on its own. List them in one
+// extra input (the node's optional inputs accept any name; Python ignores it).
+const _origGraphToPrompt = app.graphToPrompt;
+app.graphToPrompt = async function (...args) {
+  const result = await _origGraphToPrompt.apply(this, args);
+  try {
+    const out = result?.output || {};
+    for (const id in out) {
+      const entry = out[id];
+      if (entry?.class_type !== "PixaromaInpaintCrop") continue;
+      const raw = entry.inputs?.InpaintCropWidget?.state_json;
+      const meta = raw ? JSON.parse(raw) : null;
+      if (!meta || typeof meta !== "object") continue;
+      const files = floyoInputFiles([meta.src_path, meta.mask_path]);
+      if (files) entry.inputs.FloyoInputFiles = files;
+    }
+  } catch (e) {
+    console.error("[InpaintCrop] could not list the files for the run", e);
+  }
+  return result;
+};
+
 app.registerExtension({
   name: "Pixaroma.InpaintCrop",
 
@@ -504,10 +528,15 @@ app.registerExtension({
     installPasteHandler();
     node._pixInpaintPaste = async (dataURL) => {
       try {
-        const r = await api.fetchApi("/pixaroma/api/inpaint/upload_src", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ project_id: "inpaint_paste_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9), image: dataURL }),
-        });
+        const pid = "inpaint_paste_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9);
+        // FLOYO: to the team's files (see floyoUploadPng).
+        const r = FLOYO_SHARED_SERVER
+          ? await floyoUploadPng(dataURL, `inpaint_src_${pid}.png`).then((path) => ({ ok: true, status: 200, json: async () => ({ path }) }),
+            () => ({ ok: false, status: 0 }))
+          : await api.fetchApi("/pixaroma/api/inpaint/upload_src", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ project_id: pid, image: dataURL }),
+          });
         const d = r.ok ? await r.json().catch(() => ({})) : {};
         const srcPath = d.path || "";
         // A refused upload (too big for the server) used to clear the node's

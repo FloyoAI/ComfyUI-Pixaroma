@@ -127,7 +127,9 @@ export function splitModelName(value) {
     type = m[1];
     bare = bare.slice(0, -m[0].length);
   }
-  bare = bare.replace(/\\/g, "/");
+  // FLOYO: a team file ("#inputs/3d/<file>") is viewed at input/3d/<file>,
+  // as core Load 3D does.
+  bare = bare.replace(/\\/g, "/").replace(/^#inputs\//, "");
   const cut = bare.lastIndexOf("/");
   const filename = cut >= 0 ? bare.slice(cut + 1) : bare;
   const subfolder = cut >= 0 ? bare.slice(0, cut) : "";

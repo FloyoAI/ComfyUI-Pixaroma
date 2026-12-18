@@ -15,6 +15,7 @@ import {
 import { ALIGNMENTS, computeAlignedXY, defaultAlignForMeta } from "./alignments.mjs";
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoSafeId, floyoFrameOnTop } from "../shared/floyo.mjs";
 import { app } from "../../../scripts/app.js";
 
 export const RATIOS = [
@@ -56,6 +57,15 @@ export function warnCropUploadRefused(status, dataURLLength) {
 
 export const CropAPI = {
   async saveComposite(projectId, dataURL) {
+    // FLOYO: to the team's files (see floyoUploadPng).
+    if (FLOYO_SHARED_SERVER) {
+      try {
+        return { status: "success", composite_path: await floyoUploadPng(dataURL, `crop_composite_${floyoSafeId(projectId)}.png`), http_status: 200 };
+      } catch (e) {
+        console.warn("[PixaromaCrop]", e);
+        return { http_status: 0 };
+      }
+    }
     const { api } = await import("../../../scripts/api.js");
     const res = await api.fetchApi("/pixaroma/api/crop/save", {
       method: "POST",
@@ -112,6 +122,8 @@ export class CropEditor {
 
     this._buildUI();
     this.layout.mount();
+    // FLOYO: keep the editor above Floyo's sidebar and Run bar while it is open.
+    this._floyoLower = floyoFrameOnTop(this.layout.overlay);
 
     // Block ComfyUI's Ctrl+Z from tearing down the workflow under the open
     // editor (Vue Compat #6). Self-healing + refcount-safe shared guard.
@@ -230,6 +242,7 @@ export class CropEditor {
     };
     layout.onCleanup = () => {
       if (this._undoGuardOff) { this._undoGuardOff(); this._undoGuardOff = null; }
+      if (this._floyoLower) { this._floyoLower(); this._floyoLower = null; }
       this._unbindKeys();
       if (this.onClose) this.onClose();
     };
