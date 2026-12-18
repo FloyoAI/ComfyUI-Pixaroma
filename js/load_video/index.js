@@ -6,6 +6,7 @@ import { applyAdaptiveCanvasOnly,
   onRendererChange, createSlotBand, settleSlotBand, watchSlotBand,
   notifyGraphChanged,
 } from "../shared/index.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadFile } from "../shared/floyo.mjs";
 
 // Load Video Pixaroma — upload/pick a video and preview the SOURCE clip right
 // on the node body (it plays immediately, no run needed). The control bar
@@ -82,7 +83,8 @@ function previewUrlFromWidget(node) {
   const w = node.widgets?.find((x) => x.name === "video");
   const val = w?.value;
   if (!val || typeof val !== "string") return null;
-  const norm = val.replace(/\\/g, "/");
+  // FLOYO: a team file ("#inputs/<file>") is viewed under input/.
+  const norm = val.replace(/\\/g, "/").replace(/^#inputs\//, "");
   const i = norm.lastIndexOf("/");
   const filename = i >= 0 ? norm.slice(i + 1) : norm;
   const subfolder = i >= 0 ? norm.slice(0, i) : "";
@@ -226,10 +228,15 @@ async function uploadVideoFile(node, file) {
   const fd = new FormData();
   fd.append("file", file, file.name);
   try {
-    const res = await fetch(pixApiUrl("/pixaroma/api/load_video/upload"), {
-      method: "POST",
-      body: fd,
-    });
+    // FLOYO: to the team's files through core's upload; the answer keeps the
+    // route's shape. The name is a prompt value, so Floyo fetches it for the run.
+    const res = FLOYO_SHARED_SERVER
+      ? await floyoUploadFile(file, file.name, "").then((name) => ({ ok: true, json: async () => ({ name }) }),
+        (e) => ({ ok: false, status: 0, json: async () => ({ error: `Upload failed (${e?.message || e})` }) }))
+      : await fetch(pixApiUrl("/pixaroma/api/load_video/upload"), {
+        method: "POST",
+        body: fd,
+      });
     if (!res.ok) {
       let msg = `Upload failed (HTTP ${res.status})`;
       try { msg = (await res.json()).error || msg; } catch {}

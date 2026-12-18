@@ -4,6 +4,7 @@
 import { PaintStudio } from "./core.mjs";
 
 import { pixApiUrl } from "../shared/api_url.mjs";
+import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
 const proto = PaintStudio.prototype;
 
 // ─── Canvas init ──────────────────────────────────────────
@@ -239,7 +240,7 @@ proto._loadLayers = async function (layersData) {
     if (ld.src) {
       await new Promise((res) => {
         const img = new Image();
-        img.crossOrigin = "anonymous";
+        img.crossOrigin = VIEW_IMG_CORS;
         img.onload = () => {
           ly.ctx.drawImage(img, 0, 0);
           res();

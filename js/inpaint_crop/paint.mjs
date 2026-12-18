@@ -5,6 +5,7 @@
 // compositing over black. Self-contained - no dependency on js/paint/.
 // ============================================================
 import { InpaintCropEditor, BRAND } from "./core.mjs";
+import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
 
 const proto = InpaintCropEditor.prototype;
 const MAX_UNDO = 15;
@@ -274,7 +275,7 @@ proto._invertMask = function () {
 proto._loadMaskFromURL = function (url) {
   const token = this._loadToken;   // tie to the image-load generation that requested it
   const img = new Image();
-  img.crossOrigin = "anonymous";
+  img.crossOrigin = VIEW_IMG_CORS;
   img.onload = () => {
     // bail if a newer open/load superseded this, OR the user already started working
     // (painting / has undo history / a painted bbox) - don't clobber fresh strokes.

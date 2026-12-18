@@ -24,6 +24,31 @@ import {
   installCanvasZoomPassthrough,
 } from "../shared/index.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
+import { floyoInputFiles } from "../shared/floyo.mjs";
+
+// FLOYO: the layers and the composite are named inside the JSON state, and
+// Floyo only fetches files a prompt value names on its own. List them in one
+// extra input (the node's optional inputs accept any name; Python ignores it).
+const _origGraphToPrompt = app.graphToPrompt;
+app.graphToPrompt = async function (...args) {
+  const result = await _origGraphToPrompt.apply(this, args);
+  try {
+    const out = result?.output || {};
+    for (const id in out) {
+      const entry = out[id];
+      if (entry?.class_type !== "PixaromaPaint") continue;
+      const raw = entry.inputs?.PaintWidget?.paint_json;
+      const meta = raw ? JSON.parse(raw) : null;
+      if (!meta || typeof meta !== "object") continue;
+      const layers = Array.isArray(meta.layers) ? meta.layers : [];
+      const files = floyoInputFiles([meta.composite_path, ...layers.map((l) => l?.src)]);
+      if (files) entry.inputs.FloyoInputFiles = files;
+    }
+  } catch (e) {
+    console.error("[Pixaroma.Paint] could not list the files for the run", e);
+  }
+  return result;
+};
 
 app.registerExtension({
   name: "Pixaroma.Paint",
