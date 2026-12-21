@@ -10,7 +10,7 @@ import { openUrlInNewTab } from "../shared/open_tab.mjs";
 import { growToCoreMinHeight } from "../shared/core_min_size.mjs";
 import { getState, setGate, STATE_PROP } from "./state.mjs";
 import { applyGateMode } from "./prune.mjs";
-import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
+import { FLOYO_SHARED_SERVER, floyoQueueRun } from "../shared/floyo.mjs";
 import {
   buildPauseWidget, renderPause, showFrame, frameViewUrl, NODE_MIN_W, NODE_MIN_H,
 } from "./ui.mjs";
@@ -33,17 +33,29 @@ async function queueWithMode(node, mode) {
   node._pixPauseSubmitMode = mode;
   node._pixPauseBusy = mode === "continue" ? "Continuing…" : "Regenerating…";
   renderPause(node);
+  clearTimeout(node._pixPauseSubmitTimer);
   try {
+    // FLOYO: let Floyo queue the run so its results reach the canvas. Floyo
+    // submits after this returns: the submit hook below ends the one-shot once
+    // it has pruned the prompt, or 60 s pass (Floyo refused the run).
+    if (floyoQueueRun([String(node.id)])) {
+      node._pixPauseSubmitTimer = setTimeout(() => endSubmit(node), 60000);
+      return;
+    }
     // Forward the normal Run signature (number, batchCount). app.queuePrompt
     // runs app.graphToPrompt internally, where our hook reads the transient.
     await app.queuePrompt(0, 1);
   } catch (err) {
     console.error("[Pause Image] queue failed", err);
-  } finally {
-    node._pixPauseSubmitMode = null;
-    node._pixPauseBusy = null;
-    renderPause(node);
   }
+  endSubmit(node);
+}
+
+function endSubmit(node) {
+  clearTimeout(node._pixPauseSubmitTimer);
+  node._pixPauseSubmitMode = null;
+  node._pixPauseBusy = null;
+  renderPause(node);
 }
 
 // Brief message in the status line, cleared after 2s (used by Copy / Open).
@@ -509,6 +521,19 @@ if (!api._pixPauseQueueWrapped) {
           if (!out[g.id]) continue;  // already pruned away by an earlier continue gate
           applyGateMode(out, g.id, g.entry, g.mode, isOutput, HIDDEN_INPUT);
           if (FLOYO_SHARED_SERVER && g.mode === "continue") addFloyoSnapshot(g.entry, g.node);
+        }
+        // FLOYO: a Continue / Regenerate queued through Floyo names only its
+        // gate as the target: run every output the prune kept, then end the
+        // one-shot (it outlived queueWithMode, see there).
+        const shots = gates.filter((g) => g.node?._pixPauseSubmitMode);
+        if (shots.length) {
+          if (isOutput && args[2]?.partialExecutionTargets) {
+            args[2] = {
+              ...args[2],
+              partialExecutionTargets: Object.keys(out).filter((id) => isOutput(out[id]?.class_type)),
+            };
+          }
+          for (const g of shots) endSubmit(g.node);
         }
       }
     } catch (err) {

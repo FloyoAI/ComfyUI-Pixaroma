@@ -325,6 +325,11 @@ class PixaromaSave3D:
             # lists it (it goes by the file's extension). The frontend adds a viewer
             # for that key only on its own Save 3D Model node, so ours gets none.
             ui["3d"] = [info]
+        if view["type"] in ("temp", "output"):
+            # FLOYO: Floyo keeps a run's file only when the ui lists it at the top
+            # level, and the node's viewer fetches it from Floyo's file host, so a
+            # Preview file nested in the report was never there (401).
+            ui["pixaroma_save3d_view"] = [view]
         return {"ui": ui, "result": (mio.file3d(data, fmt),)}
 
 

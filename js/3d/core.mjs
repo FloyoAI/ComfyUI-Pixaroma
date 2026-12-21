@@ -24,6 +24,7 @@ import {
   createCanvasToolbar,
   createTransformPanel,
 } from "../framework/index.mjs";
+import { floyoFrameOnTop } from "../shared/floyo.mjs";
 
 // Shared Three.js module references — populated by loadThree()
 export let THREE = null,
@@ -221,6 +222,8 @@ export class Pixaroma3DEditor {
     injectExtraStyles();
     this._buildUI();
     this._layout.mount();
+    // FLOYO: keep the editor above Floyo's sidebar and Run bar while it is open.
+    this._floyoLower = floyoFrameOnTop(this._layout.overlay);
     // Block ComfyUI's Ctrl+Z from tearing down the workflow under the open
     // editor (Vue Compat #6). Self-healing + refcount-safe shared guard.
     this._undoGuardOff = installGraphUndoGuard(() => !!this.el.overlay?.isConnected);
@@ -355,6 +358,7 @@ export class Pixaroma3DEditor {
     };
     layout.onCleanup = () => {
       if (this._undoGuardOff) { this._undoGuardOff(); this._undoGuardOff = null; }
+      if (this._floyoLower) { this._floyoLower(); this._floyoLower = null; }
       if (this._shadowFitInterval) {
         clearInterval(this._shadowFitInterval);
         this._shadowFitInterval = null;

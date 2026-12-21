@@ -14,6 +14,7 @@ import { app } from "../../../scripts/app.js";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
 import { pixAsset } from "../shared/api_url.mjs";
 import { PaintAPI } from "./api.mjs";
+import { FLOYO_SHARED_SERVER, floyoHide, floyoFrameOnTop } from "../shared/floyo.mjs";
 import {
   createEditorLayout,
   createPanel,
@@ -234,6 +235,8 @@ export class PaintStudio {
     injectPaintExtraStyles();
     this._buildModal();
     this._layout.mount();
+    // FLOYO: keep the editor above Floyo's sidebar and Run bar while it is open.
+    this._floyoLower = floyoFrameOnTop(this._layout.overlay);
     this._bindEvents();
 
     // Block ComfyUI's Ctrl+Z from tearing down the workflow under the open
@@ -409,6 +412,7 @@ export class PaintStudio {
       // uninstall the undo guard, unbind events, and run onClose so the node's
       // editor reference is cleared each time (not just on the ✕ button).
       if (this._undoGuardOff) { this._undoGuardOff(); this._undoGuardOff = null; }
+      if (this._floyoLower) { this._floyoLower(); this._floyoLower = null; }
       this._unbindEvents();
       if (this.onClose) this.onClose();
     };
@@ -1205,6 +1209,8 @@ export class PaintStudio {
     });
 
     container.insertBefore(panel.el, sidebarFooter);
+    // FLOYO: background removal needs models and a route Floyo does not offer.
+    if (FLOYO_SHARED_SERVER) floyoHide(panel.el);
   }
 
   _syncBgRemovalButton() {

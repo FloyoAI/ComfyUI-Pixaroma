@@ -76,8 +76,8 @@ from .nodes.node_prompt_pack import NODE_CLASS_MAPPINGS as _MAPS_PROMPT_PACK
 from .nodes.node_prompt_pack import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PROMPT_PACK
 from .nodes.node_prompt_each import NODE_CLASS_MAPPINGS as _MAPS_PROMPT_EACH
 from .nodes.node_prompt_each import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PROMPT_EACH
-from .nodes.node_remove_background import NODE_CLASS_MAPPINGS as _MAPS_REMOVE_BG
-from .nodes.node_remove_background import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_REMOVE_BG
+# FLOYO-OFF: from .nodes.node_remove_background import NODE_CLASS_MAPPINGS as _MAPS_REMOVE_BG
+# FLOYO-OFF: from .nodes.node_remove_background import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_REMOVE_BG
 from .nodes.node_text_overlay import NODE_CLASS_MAPPINGS as _MAPS_TEXT_OVERLAY
 from .nodes.node_text_overlay import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_TEXT_OVERLAY
 from .nodes.node_image_resize import NODE_CLASS_MAPPINGS as _MAPS_IMAGE_RESIZE
@@ -98,18 +98,18 @@ from .nodes.node_pause_image import NODE_CLASS_MAPPINGS as _MAPS_PAUSE_IMAGE
 from .nodes.node_pause_image import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PAUSE_IMAGE
 from .nodes.node_pause_text import NODE_CLASS_MAPPINGS as _MAPS_PAUSE_TEXT
 from .nodes.node_pause_text import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PAUSE_TEXT
-from .nodes.node_xy_plot import NODE_CLASS_MAPPINGS as _MAPS_XY_PLOT
-from .nodes.node_xy_plot import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_XY_PLOT
+# FLOYO-OFF: from .nodes.node_xy_plot import NODE_CLASS_MAPPINGS as _MAPS_XY_PLOT
+# FLOYO-OFF: from .nodes.node_xy_plot import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_XY_PLOT
 from .nodes.node_find_replace import NODE_CLASS_MAPPINGS as _MAPS_FIND_REPLACE
 from .nodes.node_find_replace import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_FIND_REPLACE
-from .nodes.node_load_images_folder import NODE_CLASS_MAPPINGS as _MAPS_LIF
-from .nodes.node_load_images_folder import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LIF
+# FLOYO-OFF: from .nodes.node_load_images_folder import NODE_CLASS_MAPPINGS as _MAPS_LIF
+# FLOYO-OFF: from .nodes.node_load_images_folder import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LIF
 from .nodes.node_set_get import NODE_CLASS_MAPPINGS as _MAPS_SET_GET
 from .nodes.node_set_get import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SET_GET
 from .nodes.node_load_video import NODE_CLASS_MAPPINGS as _MAPS_LOAD_VIDEO
 from .nodes.node_load_video import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_VIDEO
-from .nodes.node_load_video_frame import NODE_CLASS_MAPPINGS as _MAPS_LOAD_VIDEO_FRAME
-from .nodes.node_load_video_frame import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_VIDEO_FRAME
+# FLOYO-OFF: from .nodes.node_load_video_frame import NODE_CLASS_MAPPINGS as _MAPS_LOAD_VIDEO_FRAME
+# FLOYO-OFF: from .nodes.node_load_video_frame import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_VIDEO_FRAME
 from .nodes.node_first_last_frame import NODE_CLASS_MAPPINGS as _MAPS_FIRST_LAST_FRAME
 from .nodes.node_first_last_frame import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_FIRST_LAST_FRAME
 from .nodes.node_loop import NODE_CLASS_MAPPINGS as _MAPS_LOOP
@@ -122,10 +122,10 @@ from .nodes.node_run_timer import NODE_CLASS_MAPPINGS as _MAPS_RUN_TIMER
 from .nodes.node_run_timer import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_RUN_TIMER
 from .nodes.node_run_log import NODE_CLASS_MAPPINGS as _MAPS_RUN_LOG
 from .nodes.node_run_log import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_RUN_LOG
-from .nodes.node_monitor import NODE_CLASS_MAPPINGS as _MAPS_MONITOR
-from .nodes.node_monitor import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_MONITOR
-from .nodes.node_free_vram import NODE_CLASS_MAPPINGS as _MAPS_FREE_VRAM
-from .nodes.node_free_vram import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_FREE_VRAM
+# FLOYO-OFF: from .nodes.node_monitor import NODE_CLASS_MAPPINGS as _MAPS_MONITOR
+# FLOYO-OFF: from .nodes.node_monitor import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_MONITOR
+# FLOYO-OFF: from .nodes.node_free_vram import NODE_CLASS_MAPPINGS as _MAPS_FREE_VRAM
+# FLOYO-OFF: from .nodes.node_free_vram import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_FREE_VRAM
 from .nodes.node_sketch import NODE_CLASS_MAPPINGS as _MAPS_SKETCH
 from .nodes.node_sketch import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SKETCH
 from .nodes.node_layout_boxes import NODE_CLASS_MAPPINGS as _MAPS_LAYOUT_BOXES
@@ -140,8 +140,8 @@ from .nodes.node_save_video import NODE_CLASS_MAPPINGS as _MAPS_SAVE_VIDEO
 from .nodes.node_save_video import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SAVE_VIDEO
 from .nodes.node_save_text import NODE_CLASS_MAPPINGS as _MAPS_SAVE_TEXT
 from .nodes.node_save_text import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SAVE_TEXT
-from .nodes.node_krea_lora_convert import NODE_CLASS_MAPPINGS as _MAPS_KREA_LORA_CONVERT
-from .nodes.node_krea_lora_convert import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_KREA_LORA_CONVERT
+# FLOYO-OFF: from .nodes.node_krea_lora_convert import NODE_CLASS_MAPPINGS as _MAPS_KREA_LORA_CONVERT
+# FLOYO-OFF: from .nodes.node_krea_lora_convert import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_KREA_LORA_CONVERT
 from .nodes.node_krea2_enhancer import NODE_CLASS_MAPPINGS as _MAPS_KREA2_ENHANCER
 from .nodes.node_krea2_enhancer import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_KREA2_ENHANCER
 from .nodes.node_seamless_tile import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_TILE
@@ -152,8 +152,8 @@ from .nodes.node_seamless_material import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_
 from .nodes.node_seamless_material import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SEAMLESS_MATERIAL
 from .nodes.node_seamless_border import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_BORDER
 from .nodes.node_seamless_border import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SEAMLESS_BORDER
-from .nodes.node_lora_loader import NODE_CLASS_MAPPINGS as _MAPS_LORA_LOADER
-from .nodes.node_lora_loader import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LORA_LOADER
+# FLOYO-OFF: from .nodes.node_lora_loader import NODE_CLASS_MAPPINGS as _MAPS_LORA_LOADER
+# FLOYO-OFF: from .nodes.node_lora_loader import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LORA_LOADER
 from .nodes.node_sizes import NODE_CLASS_MAPPINGS as _MAPS_SIZES
 from .nodes.node_sizes import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SIZES
 from .nodes.node_text_join import NODE_CLASS_MAPPINGS as _MAPS_TEXT_JOIN
@@ -164,20 +164,20 @@ from .nodes.node_duration import NODE_CLASS_MAPPINGS as _MAPS_DURATION
 from .nodes.node_duration import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_DURATION
 from .nodes.node_load_audio import NODE_CLASS_MAPPINGS as _MAPS_LOAD_AUDIO
 from .nodes.node_load_audio import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_AUDIO
-from .nodes.node_h3_audio_sync import NODE_CLASS_MAPPINGS as _MAPS_H3_SYNC
-from .nodes.node_h3_audio_sync import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_SYNC
-from .nodes.node_h3_long_video import NODE_CLASS_MAPPINGS as _MAPS_H3_LONG_VIDEO
-from .nodes.node_h3_long_video import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_LONG_VIDEO
-from .nodes.node_h3_latent_upscale import NODE_CLASS_MAPPINGS as _MAPS_H3_LATENT_UPSCALE
-from .nodes.node_h3_latent_upscale import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_LATENT_UPSCALE
-from .nodes.node_h3_timeline import NODE_CLASS_MAPPINGS as _MAPS_H3_TIMELINE
-from .nodes.node_h3_timeline import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_TIMELINE
-from .nodes.node_video_prompt import NODE_CLASS_MAPPINGS as _MAPS_VIDEO_PROMPT
-from .nodes.node_video_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_VIDEO_PROMPT
-from .nodes.node_ai_prompt import NODE_CLASS_MAPPINGS as _MAPS_AI_PROMPT
-from .nodes.node_ai_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_AI_PROMPT
-from .nodes.node_music_prompt import NODE_CLASS_MAPPINGS as _MAPS_MUSIC_PROMPT
-from .nodes.node_music_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_MUSIC_PROMPT
+# FLOYO-OFF: from .nodes.node_h3_audio_sync import NODE_CLASS_MAPPINGS as _MAPS_H3_SYNC
+# FLOYO-OFF: from .nodes.node_h3_audio_sync import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_SYNC
+# FLOYO-OFF: from .nodes.node_h3_long_video import NODE_CLASS_MAPPINGS as _MAPS_H3_LONG_VIDEO
+# FLOYO-OFF: from .nodes.node_h3_long_video import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_LONG_VIDEO
+# FLOYO-OFF: from .nodes.node_h3_latent_upscale import NODE_CLASS_MAPPINGS as _MAPS_H3_LATENT_UPSCALE
+# FLOYO-OFF: from .nodes.node_h3_latent_upscale import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_LATENT_UPSCALE
+# FLOYO-OFF: from .nodes.node_h3_timeline import NODE_CLASS_MAPPINGS as _MAPS_H3_TIMELINE
+# FLOYO-OFF: from .nodes.node_h3_timeline import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_TIMELINE
+# FLOYO-OFF: from .nodes.node_video_prompt import NODE_CLASS_MAPPINGS as _MAPS_VIDEO_PROMPT
+# FLOYO-OFF: from .nodes.node_video_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_VIDEO_PROMPT
+# FLOYO-OFF: from .nodes.node_ai_prompt import NODE_CLASS_MAPPINGS as _MAPS_AI_PROMPT
+# FLOYO-OFF: from .nodes.node_ai_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_AI_PROMPT
+# FLOYO-OFF: from .nodes.node_music_prompt import NODE_CLASS_MAPPINGS as _MAPS_MUSIC_PROMPT
+# FLOYO-OFF: from .nodes.node_music_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_MUSIC_PROMPT
 from .nodes.node_load_3d import NODE_CLASS_MAPPINGS as _MAPS_LOAD_3D
 from .nodes.node_load_3d import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_3D
 from .nodes.node_save_3d import NODE_CLASS_MAPPINGS as _MAPS_SAVE_3D
@@ -188,10 +188,10 @@ from .nodes.node_text_match import NODE_CLASS_MAPPINGS as _MAPS_TEXT_MATCH
 from .nodes.node_text_match import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_TEXT_MATCH
 from .nodes.node_image_grid import NODE_CLASS_MAPPINGS as _MAPS_IMAGE_GRID
 from .nodes.node_image_grid import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_IMAGE_GRID
-from .nodes.node_load_texts_folder import NODE_CLASS_MAPPINGS as _MAPS_LOAD_TEXTS_FOLDER
-from .nodes.node_load_texts_folder import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_TEXTS_FOLDER
-from .nodes.node_caption_review import NODE_CLASS_MAPPINGS as _MAPS_CAPTION_REVIEW
-from .nodes.node_caption_review import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_CAPTION_REVIEW
+# FLOYO-OFF: from .nodes.node_load_texts_folder import NODE_CLASS_MAPPINGS as _MAPS_LOAD_TEXTS_FOLDER
+# FLOYO-OFF: from .nodes.node_load_texts_folder import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_TEXTS_FOLDER
+# FLOYO-OFF: from .nodes.node_caption_review import NODE_CLASS_MAPPINGS as _MAPS_CAPTION_REVIEW
+# FLOYO-OFF: from .nodes.node_caption_review import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_CAPTION_REVIEW
 
 # development mode for loading additional reference nodes
 dev_mode = False
@@ -243,7 +243,7 @@ NODE_CLASS_MAPPINGS = {
     **_MAPS_PROMPT_EACH,
     **_MAPS_UTILS,
     **_MAPS_SHOW_TEXT,
-    **_MAPS_REMOVE_BG,
+    # FLOYO-OFF: **_MAPS_REMOVE_BG,
     **_MAPS_TEXT_OVERLAY,
     **_MAPS_IMAGE_RESIZE,
     **_MAPS_RESIZE_CROP,
@@ -254,20 +254,20 @@ NODE_CLASS_MAPPINGS = {
     **_MAPS_VERSION_CHECK,
     **_MAPS_PAUSE_IMAGE,
     **_MAPS_PAUSE_TEXT,
-    **_MAPS_XY_PLOT,
+    # FLOYO-OFF: **_MAPS_XY_PLOT,
     **_MAPS_FIND_REPLACE,
-    **_MAPS_LIF,
+    # FLOYO-OFF: **_MAPS_LIF,
     **_MAPS_SET_GET,
     **_MAPS_LOAD_VIDEO,
-    **_MAPS_LOAD_VIDEO_FRAME,
+    # FLOYO-OFF: **_MAPS_LOAD_VIDEO_FRAME,
     **_MAPS_FIRST_LAST_FRAME,
     **_MAPS_LOOP,
     **_MAPS_COMBINE,
     **_MAPS_GROUP_SWITCH,
     **_MAPS_RUN_TIMER,
     **_MAPS_RUN_LOG,
-    **_MAPS_MONITOR,
-    **_MAPS_FREE_VRAM,
+    # FLOYO-OFF: **_MAPS_MONITOR,
+    # FLOYO-OFF: **_MAPS_FREE_VRAM,
     **_MAPS_SKETCH,
     **_MAPS_LAYOUT_BOXES,
     **_MAPS_REF_IMAGES,
@@ -275,13 +275,13 @@ NODE_CLASS_MAPPINGS = {
     **_MAPS_SAVE_IMAGE,
     **_MAPS_SAVE_VIDEO,
     **_MAPS_SAVE_TEXT,
-    **_MAPS_KREA_LORA_CONVERT,
+    # FLOYO-OFF: **_MAPS_KREA_LORA_CONVERT,
     **_MAPS_KREA2_ENHANCER,
     **_MAPS_SEAMLESS_TILE,
     **_MAPS_SEAMLESS_PREVIEW,
     **_MAPS_SEAMLESS_MATERIAL,
     **_MAPS_SEAMLESS_BORDER,
-    **_MAPS_LORA_LOADER,
+    # FLOYO-OFF: **_MAPS_LORA_LOADER,
     **_MAPS_SIZES,
     **_MAPS_TEXT_JOIN,
     **_MAPS_DROPDOWN,
@@ -290,17 +290,17 @@ NODE_CLASS_MAPPINGS = {
     **_MAPS_LOAD_3D,
     **_MAPS_SAVE_3D,
     **_MAPS_PROPS,
-    **_MAPS_H3_SYNC,
-    **_MAPS_H3_LONG_VIDEO,
-    **_MAPS_H3_LATENT_UPSCALE,
-    **_MAPS_H3_TIMELINE,
-    **_MAPS_VIDEO_PROMPT,
-    **_MAPS_AI_PROMPT,
-    **_MAPS_MUSIC_PROMPT,
+    # FLOYO-OFF: **_MAPS_H3_SYNC,
+    # FLOYO-OFF: **_MAPS_H3_LONG_VIDEO,
+    # FLOYO-OFF: **_MAPS_H3_LATENT_UPSCALE,
+    # FLOYO-OFF: **_MAPS_H3_TIMELINE,
+    # FLOYO-OFF: **_MAPS_VIDEO_PROMPT,
+    # FLOYO-OFF: **_MAPS_AI_PROMPT,
+    # FLOYO-OFF: **_MAPS_MUSIC_PROMPT,
     **_MAPS_TEXT_MATCH,
     **_MAPS_IMAGE_GRID,
-    **_MAPS_LOAD_TEXTS_FOLDER,
-    **_MAPS_CAPTION_REVIEW,
+    # FLOYO-OFF: **_MAPS_LOAD_TEXTS_FOLDER,
+    # FLOYO-OFF: **_MAPS_CAPTION_REVIEW,
 }
 
 # combine all node display name mappings
@@ -344,7 +344,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **_NAMES_PROMPT_READER,
     **_NAMES_RESOLUTION,
     **_NAMES_SHOW_TEXT,
-    **_NAMES_REMOVE_BG,
+    # FLOYO-OFF: **_NAMES_REMOVE_BG,
     **_NAMES_TEXT_OVERLAY,
     **_NAMES_IMAGE_RESIZE,
     **_NAMES_RESIZE_CROP,
@@ -355,20 +355,20 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **_NAMES_VERSION_CHECK,
     **_NAMES_PAUSE_IMAGE,
     **_NAMES_PAUSE_TEXT,
-    **_NAMES_XY_PLOT,
+    # FLOYO-OFF: **_NAMES_XY_PLOT,
     **_NAMES_FIND_REPLACE,
-    **_NAMES_LIF,
+    # FLOYO-OFF: **_NAMES_LIF,
     **_NAMES_SET_GET,
     **_NAMES_LOAD_VIDEO,
-    **_NAMES_LOAD_VIDEO_FRAME,
+    # FLOYO-OFF: **_NAMES_LOAD_VIDEO_FRAME,
     **_NAMES_FIRST_LAST_FRAME,
     **_NAMES_LOOP,
     **_NAMES_COMBINE,
     **_NAMES_GROUP_SWITCH,
     **_NAMES_RUN_TIMER,
     **_NAMES_RUN_LOG,
-    **_NAMES_MONITOR,
-    **_NAMES_FREE_VRAM,
+    # FLOYO-OFF: **_NAMES_MONITOR,
+    # FLOYO-OFF: **_NAMES_FREE_VRAM,
     **_NAMES_SKETCH,
     **_NAMES_LAYOUT_BOXES,
     **_NAMES_REF_IMAGES,
@@ -376,13 +376,13 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **_NAMES_SAVE_IMAGE,
     **_NAMES_SAVE_VIDEO,
     **_NAMES_SAVE_TEXT,
-    **_NAMES_KREA_LORA_CONVERT,
+    # FLOYO-OFF: **_NAMES_KREA_LORA_CONVERT,
     **_NAMES_KREA2_ENHANCER,
     **_NAMES_SEAMLESS_TILE,
     **_NAMES_SEAMLESS_PREVIEW,
     **_NAMES_SEAMLESS_MATERIAL,
     **_NAMES_SEAMLESS_BORDER,
-    **_NAMES_LORA_LOADER,
+    # FLOYO-OFF: **_NAMES_LORA_LOADER,
     **_NAMES_SIZES,
     **_NAMES_TEXT_JOIN,
     **_NAMES_DROPDOWN,
@@ -391,58 +391,35 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **_NAMES_LOAD_3D,
     **_NAMES_SAVE_3D,
     **_NAMES_PROPS,
-    **_NAMES_H3_SYNC,
-    **_NAMES_H3_LONG_VIDEO,
-    **_NAMES_H3_LATENT_UPSCALE,
-    **_NAMES_H3_TIMELINE,
-    **_NAMES_VIDEO_PROMPT,
-    **_NAMES_AI_PROMPT,
-    **_NAMES_MUSIC_PROMPT,
+    # FLOYO-OFF: **_NAMES_H3_SYNC,
+    # FLOYO-OFF: **_NAMES_H3_LONG_VIDEO,
+    # FLOYO-OFF: **_NAMES_H3_LATENT_UPSCALE,
+    # FLOYO-OFF: **_NAMES_H3_TIMELINE,
+    # FLOYO-OFF: **_NAMES_VIDEO_PROMPT,
+    # FLOYO-OFF: **_NAMES_AI_PROMPT,
+    # FLOYO-OFF: **_NAMES_MUSIC_PROMPT,
     **_NAMES_TEXT_MATCH,
     **_NAMES_IMAGE_GRID,
-    **_NAMES_LOAD_TEXTS_FOLDER,
-    **_NAMES_CAPTION_REVIEW,
+    # FLOYO-OFF: **_NAMES_LOAD_TEXTS_FOLDER,
+    # FLOYO-OFF: **_NAMES_CAPTION_REVIEW,
 }
 
-# FLOYO: not offered on Floyo's shared, multi-team servers. These nodes read
-# server folders (Load Images / Texts from Folder, Caption Review), write model
-# files (Krea LoRA Converter), show server stats (Monitor) or unload models on a
-# shared GPU (Free VRAM).
-_FLOYO_NOT_OFFERED = (
-    "PixaromaLoadImagesFolder",
-    "PixaromaLoadTextsFolder",
-    "PixaromaCaptionReview",
-    "KreaLoraConvertPixaroma",
-    "PixaromaMonitor",
-    "PixaromaFreeVram",
-)
-# FLOYO: not ready on Floyo yet, so not offered until each one works there. The
-# editors keep their files on the server's disk (their save routes are off), the
-# AI nodes need models Floyo does not host, and LoRA Loader lists the server's own
-# LoRA folder, which is empty on Floyo. Remove a line once that node works.
-_FLOYO_NOT_READY = (
-    "Pixaroma3D",                # 3D Builder
-    "PixaromaImageComposition",  # Image Composer
-    "PixaromaPaint",             # Paint
-    "PixaromaCrop",              # Image Crop
-    "PixaromaInpaintCrop",       # Inpaint Crop
-    "PixaromaAudioStudio",       # AudioReact
-    "PixaromaLoadVideo",         # Load Video
-    "PixaromaLoadVideoFrame",    # Load Video Frame
-    "PixaromaXYPlot",            # XY Plot
-    "PixaromaAIPrompt",          # AI Prompt
-    "PixaromaVideoPrompt",       # Video Prompt
-    "PixaromaMusicPrompt",       # Music Prompt
-    "PixaromaRemoveBackground",  # Remove Background
-    "PixaromaH3LatentUpscale",   # H3 Latent Upscale
-    "PixaromaH3Timeline",        # H3 Timeline
-    "PixaromaH3LongVideo",       # H3 Long Video
-    "PixaromaH3AudioSync",       # H3 Audio Sync
-    "PixaromaLoraLoader",        # LoRA Loader
-)
-for _floyo_key in _FLOYO_NOT_OFFERED + _FLOYO_NOT_READY:
-    NODE_CLASS_MAPPINGS.pop(_floyo_key, None)
-    NODE_DISPLAY_NAME_MAPPINGS.pop(_floyo_key, None)
+# FLOYO-OFF: nodes that do not run on Floyo are commented out above (their
+# imports and mapping entries), so they are never loaded or offered. Their JS
+# entries are renamed index.js.floyo-off and their server routes are marked
+# FLOYO-DISABLED in server_routes.py. To bring one back, uncomment its lines here,
+# rename its JS entry back and test it on Floyo.
+#
+# Off for safety on Floyo's shared, multi-team servers: they read server folders
+# (Load Images / Texts from Folder, Caption Review), write model files (Krea LoRA
+# Converter), show server stats (Monitor) or unload models on a shared GPU (Free
+# VRAM).
+#
+# Off until they work on Floyo: Load Video Frame (its frame scrubber gets no
+# video info), XY Plot (runs one job per cell and builds the grid on the server),
+# AI Prompt, Video Prompt, Music Prompt and LoRA Loader (they pick models inside
+# their own state, so Floyo never fetches the model), Remove Background (looks in
+# a model folder Floyo does not fill) and the 4 H3 nodes.
 
 # web directory for loading js files
 WEB_DIRECTORY = "./js"
