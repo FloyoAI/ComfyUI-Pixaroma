@@ -23,6 +23,23 @@ import wave
 import numpy as np
 import torch
 
+
+def hidden_window():
+    """Popen arguments that keep ffmpeg from opening a window on Windows.
+
+    Only matters when ComfyUI runs WITHOUT a console of its own (started by
+    another program): Windows then gives ffmpeg a new console, and with Windows
+    Terminal as the default an empty "Terminal" window stayed on the taskbar
+    after every clip. Not CREATE_NO_WINDOW: started from a console, ffmpeg keeps
+    sharing it, so Ctrl+C still stops it.
+    """
+    if os.name != "nt":
+        return {}
+    info = subprocess.STARTUPINFO()
+    info.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # wShowWindow 0 = hidden
+    return {"startupinfo": info}
+
+
 # ── Optional third-party backends (never crash import) ───────────────────────
 try:
     import av  # PyAV — primary decoder (video + accurate metadata)
@@ -500,6 +517,71 @@ def decode(path, *, max_frames=0, force_fps=0.0, skip_first=0,
     }
 
 
+# One packet = one shown frame, measured on each of these. Not VP8: it can store
+# extra frames that are never shown (189 packets for 180 frames).
+_COUNTABLE = {"h264", "hevc", "vp9", "av1", "mpeg4", "mpeg2video", "prores",
+              "mjpeg", "gif", "theora", "wmv2", "flv1"}
+
+
+def whole_clip_info(path):
+    """What decode(path) answers for an UNTOUCHED clip, all of it but the frames:
+    {fps, width, height, duration, frame_count}. None when that cannot be said
+    for certain, and the caller then decodes.
+
+    The frames are COUNTED, as compressed packets, never taken from the header:
+    the header also counts frames an edit list hides (89 for a clip that plays
+    47) and has no number at all for webm, mkv and ts. Equal to a real decode on
+    80 of 80 files and about 20 ms instead of seconds (measured 2026-12-17,
+    load-video.md #21). One frame is decoded for the size, because a phone
+    clip's rotation is only on the frame (#16).
+    """
+    if not _AV_OK:
+        return None
+    try:
+        with av.open(path) as container:
+            v = container.streams.video[0]
+            try:
+                v.thread_type = "NONE"      # #19
+            except Exception:
+                pass
+            codec = getattr(v.codec_context, "codec", None)
+            if getattr(codec, "canonical_name", "") not in _COUNTABLE:
+                return None
+            fps = _av_video_meta(v, container)[0]
+            frame = next(iter(container.decode(v)), None)
+            if frame is None:
+                return None
+            height, width = _upright(frame, frame.to_ndarray(format="rgb24")).shape[:2]
+        count, first, seen = 0, None, False
+        with av.open(path) as container:
+            for packet in container.demux(container.streams.video[0]):
+                if packet.size == 0:
+                    continue
+                # A clip cut without converting can start with frames that need
+                # the removed part. The decoder drops them, so they cannot be
+                # counted here; they are the ones shown BEFORE the first packet.
+                if not seen:
+                    seen, first = True, packet.pts
+                    if not packet.is_keyframe:
+                        return None
+                if packet.is_discard:
+                    continue
+                if first is not None and packet.pts is not None and packet.pts < first:
+                    return None
+                count += 1
+                if count % 500 == 0:
+                    _interrupt_check()
+        if count <= 0:
+            return None
+        return {"fps": float(fps), "width": int(width), "height": int(height),
+                "duration": float(count / fps), "frame_count": count}
+    except Exception as e:
+        if _mm is not None and isinstance(e, _mm.InterruptProcessingException):
+            raise       # an Exception on older ComfyUI: a Cancel must stay a Cancel
+        print(f"[Pixaroma] Load Video - reading every frame ({type(e).__name__}: {e})")
+        return None
+
+
 # ── Single-frame picker (Load Video Frame Pixaroma) ──────────────────────────
 #
 # probe_meta() reads fps / frame_count / size WITHOUT decoding every frame, so
@@ -770,6 +852,7 @@ def _grab_frame_ffmpeg(path, fps, idx):
     try:
         proc = subprocess.run(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120,
+            **hidden_window(),
         )
     except Exception:
         return None
@@ -881,7 +964,7 @@ def extract_audio(path):
         try:
             proc = subprocess.run(
                 cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                timeout=180,
+                timeout=180, **hidden_window(),
             )
         except subprocess.TimeoutExpired:
             print("[Pixaroma] Load Video — audio extraction timed out; "

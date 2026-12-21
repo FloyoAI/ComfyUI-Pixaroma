@@ -61,8 +61,8 @@ export const KEYWORDS = {
   PixaromaPreview: "view result thumbnail show display civitai metadata parameters resources share",
   PixaromaSaveImage: "export write disk output filename png jpg jpeg webp lossless quality compression file size smaller folder subfolders tree mirror civitai metadata parameters resources share lora hash embed settings gear hide buttons save now keep preview later run time render time how long it took elapsed generation time timing benchmark speed test",
   PixaromaCompare: "before after slider difference ab side by side overlay opacity fade",
-  PixaromaRemoveBackground: "cutout transparent alpha matte birefnet rembg erase background",
-  PixaromaLoadVideo: "mp4 movie frames clip import video size resolution dimensions phone iphone rotated sideways portrait drag drop skip trim start max frames count after skip",
+  PixaromaRemoveBackground: "cutout transparent alpha matte birefnet birefnet v2 rembg erase background",
+  PixaromaLoadVideo: "mp4 movie frames clip import whole video wire fast without loading memory long phone video size resolution dimensions phone iphone rotated sideways portrait drag drop skip trim start max frames count after skip",
   PixaromaLoadVideoFrame: "still grab frame single picture screenshot",
   PixaromaFirstLastFrame: "first last frame start end continue continuation extend chain join carry on next video ending beginning still grab last frame from video",
   PixaromaSaveMp4: "export video render encode movie mp4 h264 civitai metadata generation info audio fade click tick pop start onset resave re-save size resolution dimensions length duration volume loud loudness sound level mute muted silence silent speaker too loud turn down run time render time how long it took elapsed generation time timing benchmark speed test",
@@ -72,6 +72,8 @@ export const KEYWORDS = {
 
   // ── Prompt and text ──
   PixaromaPrompt: "tag library wildcard random autocomplete snippet phrase reorder order sort rearrange move category colour color highlight underline resize sidebar rename weight emphasis attention ctrl up down brackets",
+  PixaromaPromptPresets: "presets styles art style artist look looks photo photography film camera painting watercolor oil anime manga comic pixel cartoon 3d clay sketch drawing illustration poster retro vintage edit prompts restore old photo colorize season night background remove object product ready made library gallery browse favorites moodboard mood board random dice surprise shuffle all every category all presets templates examples inspiration ideas search find alphabetical paste subject background backdrop gradient ground fallback scene place mix blend combine merge fuse two styles second style swap",
+  PixaromaSubjectBackground: "subject background backdrop scene place where two text boxes same subject several styles compare styles mix combine two presets prompt presets share feed split",
   PixaromaPromptMulti: "batch queue many list prompts",
   PixaromaPromptEach: "list batch bulk many multiple prompts one per line each every all at once single run output_is_list brackets combinations variations expand queue several",
   PixaromaPromptPack: "batch paste queue block many prompts separator split blank line new line dashes --- paragraph reuse rerun run again txt file import load collected save text",
@@ -142,6 +144,9 @@ export const KEYWORDS = {
     + "wallpaper fabric textile print on demand spoonflower etsy game texture material pbr wrap around circular "
     + "torus no seam seams edge edges join make it tile tiles krea krea2 z-image zimage sdxl sd15 rope flux flux2 "
     + "flux 2 klein flux3 flux 3",
+  PixaromaPalette: "palette color colors colour colours main colors dominant colors color picker eyedropper hex hex code "
+    + "hex codes rgb swatch swatches color name color names brand colors brand palette lock snap recolor recolour "
+    + "replace colors match colors change color change one color recolor product clothes car swap color limit reduce colors quantize posterize flat colors spot colors separation copy palette",
   SeamlessPreviewPixaroma: "seamless preview tile check seam checker test repeat 2x2 3x3 offset half drop half-drop "
     + "half brick half-brick mockup mock-up pattern repeat preview does it tile edge check pass fail",
   SeamlessMaterialPixaroma: "seamless material pbr 3d material blender texture maps normal map normalmap bump bump map "

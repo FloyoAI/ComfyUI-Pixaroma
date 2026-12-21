@@ -8,6 +8,53 @@
 
 import { app } from "../../../scripts/app.js";
 
+// ── Core's "widgets off" wins over our own pointer-events:auto ───────────────
+// Core turns a Nodes 2.0 node OFF with the class `pointer-events-none` on the
+// `.lg-node` element (it is `pointer-events-auto` otherwise): while Space is
+// held to pan (read-only canvas), in the App builder's "select inputs" mode and
+// while a new node is being placed. Children only INHERIT that none, so every
+// face that gives its controls an explicit auto (a none root / band with
+// `> * {pointer-events:auto}`, UI#45) or writes an inline auto on core's slot
+// column kept catching the pointer: a Space+drag starting there did not pan,
+// and a builder click did not reach core's input-select wrapper. Measured
+// 2026-12-16 (Reference Images, Video Tools, Longest Side; `_nodes2-migration.md`
+// (6), sweep `D:\Claude Tests\_li_lift_2026_12_16\space_pan_sweep.mjs`). ONE
+// page-wide rule: only our `pix-` elements and core's slots, only while core
+// has the node off; !important so it also beats an inline auto. Core's own
+// builder wrapper has no `pix-` class and keeps its click. Classic has no
+// `.lg-node`, so the rule is inert there. Injected once per page (a second copy
+// of this module finds the id).
+(function injectWidgetsOffCSS() {
+  try {
+    if (typeof document === "undefined" || document.getElementById("pix-n2-widgets-off")) return;
+    const s = document.createElement("style");
+    s.id = "pix-n2-widgets-off";
+    s.textContent =
+      ".lg-node.pointer-events-none [class*=\"pix-\"]," +
+      ".lg-node.pointer-events-none:has([class*=\"pix-\"]) :has(> .lg-slot)," +
+      ".lg-node.pointer-events-none:has([class*=\"pix-\"]) .lg-slot," +
+      ".lg-node.pointer-events-none:has([class*=\"pix-\"]) .lg-slot *{pointer-events:none !important;}";
+    document.head.appendChild(s);
+  } catch { /* no DOM: nothing to do */ }
+})();
+
+// ── Classic: our faces keep the line height they were built with ─────────────
+// Frontend 1.61 gives <html> line-height 1.5 (it was `normal` up to 1.58), and
+// a Classic DOM widget inherits it: every text row of our faces grew 2-3 px, so
+// 13 node types needed 4-20 px more than older workflows saved (content past
+// the frame, or the node grown = opened "modified"). Measured 2026-12-17,
+// VC#38. Nodes 2.0 is untouched: core sets its own line height on .lg-node.
+// :where() = zero specificity, so any line-height of ours still wins.
+(function injectClassicLineHeightCSS() {
+  try {
+    if (typeof document === "undefined" || document.getElementById("pix-classic-line-height")) return;
+    const s = document.createElement("style");
+    s.id = "pix-classic-line-height";
+    s.textContent = ":where(.dom-widget > [class*=\"pix-\"]){line-height:normal;}";
+    document.head.appendChild(s);
+  } catch { /* no DOM: nothing to do */ }
+})();
+
 /**
  * Effective backing-store scale (device pixels per LAYOUT pixel) for a DOM
  * `<canvas>` widget in Nodes 2.0.

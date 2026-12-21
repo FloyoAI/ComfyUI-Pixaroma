@@ -30,6 +30,7 @@ from .nodes._save_text_helpers import (
 from .nodes._prompt_reader_helpers import read_prompt_from_image, read_prompt_from_chunks, resolve_input_image_name
 from .nodes import _video_prompt_helpers as _vp
 from .nodes import _ai_prompt_presets as _aip
+from .nodes import _prompt_presets_helpers as _pph
 from .nodes._cache_bust_helpers import stamp_import_urls
 from .nodes._bg_removal_helpers import (
     get_birefnet_inventory,
@@ -331,6 +332,10 @@ async def serve_pixaroma_asset_q(request):
         return web.Response(status=403)
     if not os.path.isfile(file_path):
         return web.Response(status=404)
+    # Prompt Presets' preview pictures are AVIF: state the type ourselves, a Windows Python's
+    # mimetypes table may not know it (the .webp octet-stream case near the save_video file route).
+    if file_path.lower().endswith(".avif"):
+        return web.FileResponse(file_path, headers={"Content-Type": "image/avif"})
     return web.FileResponse(file_path)
 
 
@@ -4507,6 +4512,42 @@ async def api_ai_prompt_preset_delete(request):
 
 
 # ---------------------------------------------------------------------------
+# Prompt Presets Pixaroma: OURS (shipped, read only) + THEIRS (one file in the
+# ComfyUI user folder, pictures inside it as small data URLs, so there is no
+# picture route and no file named from user text: path-containment.md #1).
+# The save is JSON only (a cross-origin form cannot send it, registry-compliance.md
+# 2c / 4e.3) and carries the rev the browser started from: a stale tab is refused
+# with conflict=true instead of undoing another tab's edits.
+# FLOYO-DISABLED (node not on Floyo yet): @PromptServer.instance.routes.get("/pixaroma/api/prompt_presets")
+async def api_prompt_presets(request):
+    try:
+        user, ok = _pph.read_user_checked()
+        return web.json_response({"ours": _pph.load_ours(), "user": user, "userError": not ok},
+                                 headers=_vp_no_store())
+    except Exception as e:
+        return web.json_response({"ours": {"categories": [], "presets": []}, "user": _pph.empty_user(),
+                                  "userError": True, "error": str(e)}, headers=_vp_no_store())
+
+
+# FLOYO-DISABLED (node not on Floyo yet): @PromptServer.instance.routes.post("/pixaroma/api/prompt_presets/save")
+async def api_prompt_presets_save(request):
+    if request.content_type != "application/json":
+        return web.json_response({"ok": False, "message": "send JSON"}, status=415, headers=_vp_no_store())
+    try:
+        body = await request.json()
+    except Exception:
+        body = None
+    if not isinstance(body, dict) or not isinstance(body.get("data"), dict):
+        return web.json_response({"ok": False, "message": "bad body"}, status=400, headers=_vp_no_store())
+    try:
+        ok, message, rev, conflict = _pph.save_user(body["data"], body.get("rev"))
+    except Exception as e:   # a body shape nobody planned for: a clean JSON refusal, never a plain-text 500
+        ok, message, rev, conflict = False, "Could not save your presets (%s)." % type(e).__name__, 0, False
+    return web.json_response({"ok": bool(ok), "message": message, "rev": rev, "conflict": bool(conflict)},
+                             headers=_vp_no_store())
+
+
+# ---------------------------------------------------------------------------
 # Save Text Pixaroma - write the node's collected text to a .txt file.
 #
 # ONE route, and it always writes the WHOLE buffer, never an append. That is the
@@ -4860,6 +4901,7 @@ _PIX_MON_GPU = {
 }
 _PIX_MON_GPU_MIN_AGE = 0.75   # never spawn a refresh more often than this
 _PIX_MON_GPU_MAX_FAILS = 3    # then stop spawning processes for good
+_PIX_MON_GPU_MEM_MAX_AGE = 10.0  # older than this = nobody was polling
 
 
 def _pix_mon_smi_path():
@@ -4934,13 +4976,19 @@ def _pix_mon_gpu_rows():
     with _PIX_MON_GPU_LOCK:
         if _PIX_MON_GPU["off"]:
             return []
-        stale = (time.monotonic() - _PIX_MON_GPU["at"]) >= _PIX_MON_GPU_MIN_AGE
+        age = time.monotonic() - _PIX_MON_GPU["at"]
+        stale = age >= _PIX_MON_GPU_MIN_AGE
         if stale and not _PIX_MON_GPU["busy"]:
             _PIX_MON_GPU["busy"] = True
             start = True
         else:
             start = False
         rows = list(_PIX_MON_GPU["rows"])
+    # The slowest Monitor asks every 5 s, so an older reading is from before the
+    # tab was hidden: its memory figure would set a peak that never happened.
+    # The next poll has a fresh one.
+    if age > _PIX_MON_GPU_MEM_MAX_AGE:
+        rows = [{**r, "memUsed": None} for r in rows]
     if start:
         # If .start() itself raises (OS thread exhaustion), `busy` must not stay
         # latched True - that would silently end GPU extras for the whole

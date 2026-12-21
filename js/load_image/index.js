@@ -7,6 +7,7 @@ import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { applyAdaptiveCanvasOnly, isVueNodes, canvasBackingScale, installZoomRepaint } from "../shared/nodes2.mjs";
 import { onRendererChange, refreshVueNodeSlots } from "../shared/renderer_switch.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
+import { previewImageSize } from "../shared/preview_size.mjs";
 import {
   injectCSS, buildRoot, hideNativeImageCombo, openImageDropdown,
   renderChips, renderGlobalControls,
@@ -121,9 +122,13 @@ function roundRectPathLi(ctx, x, y, w, h, r) {
 
 // What the painter should show: dual cards (image loaded) or a message.
 function getCardInfo(node) {
-  const img = node.imgs?.[0];
-  const W = img?.naturalWidth || 0;
-  const H = img?.naturalHeight || 0;
+  // previewImageSize, not naturalWidth: in Nodes 2.0 core may hold a <=1024 px
+  // COPY of a big picture in node.imgs (js/shared/preview_size.mjs). Until the
+  // real size is known the card says "Upload or pick an image" for a moment,
+  // then the hook repaints it.
+  const real = previewImageSize(node.imgs?.[0], node._pixLiOnImageLoaded);
+  const W = real?.w || 0;
+  const H = real?.h || 0;
   if (!W || !H) return { mode: "msg", text: "Upload or pick an image" };
   const state = readState(node);
   const { w: outW, h: outH } = previewResize(W, H, state);
@@ -252,7 +257,19 @@ function renderLoadPreviewCanvas(node) {
   if (cardsCv && cardsCv.clientWidth > 0) {
     const cssW = cardsCv.clientWidth;
     const ctx = _liSizeCanvas(cardsCv, cssW, LI_CARDS_H);
-    paintCardsInto(ctx, node, 10, LI_CARDS_H / 2, cssW - 20);
+    // Lifted beside the output dots (nudgeCardsIntoSlots): stop clear of the
+    // output labels, measured when the lift was applied. Too narrow for the pair
+    // = paint NOTHING, so the labels show through the cleared canvas (the Mini's
+    // rule; Classic's dead-space paint has the same 120 px gate).
+    // The left edge lines up with the Upload button under it (1 px in, so the
+    // 1 px outline is not cut by the canvas edge), as in Classic.
+    const reserve = node._pixLiCardsReserve;
+    if (reserve != null) {
+      const pairW = cssW - 1 - reserve;
+      if (pairW >= 120) paintCardsInto(ctx, node, 1, LI_CARDS_H / 2, pairW);
+    } else {
+      paintCardsInto(ctx, node, 10, LI_CARDS_H / 2, cssW - 20);
+    }
   }
 
   // --- Image canvas (bottom) ---
@@ -272,10 +289,14 @@ function renderLoadPreviewCanvas(node) {
       const scale = Math.min((cssW - 16) / im.naturalWidth, imgAreaH / im.naturalHeight, 1);
       const w = Math.round(im.naturalWidth * scale), h = Math.round(im.naturalHeight * scale);
       ctx.drawImage(im, Math.round((cssW - w) / 2), Math.round((imgAreaH - h) / 2), w, h);
-      ctx.fillStyle = "#9a9a9a";
-      ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(`${im.naturalWidth} × ${im.naturalHeight}`, cssW / 2, cssH - DIMS_H / 2);
+      // Drawing the (possibly downscaled) copy is fine; the LABEL is the real size.
+      const real = previewImageSize(im, node._pixLiOnImageLoaded);
+      if (real) {
+        ctx.fillStyle = "#9a9a9a";
+        ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(`${real.w} × ${real.h}`, cssW / 2, cssH - DIMS_H / 2);
+      }
     }
   }
 }
@@ -368,9 +389,8 @@ function renderUI(node) {
   // Match Image Resize's panel options so the quick-pick rows render one-line
   // (oneLine), Match ratio is crop-only (Pad is its own mode), and the Fit/Crop
   // + Pad previews use the same sizes + live input dims.
-  const live = node.imgs?.[0]?.naturalWidth
-    ? { w: node.imgs[0].naturalWidth, h: node.imgs[0].naturalHeight }
-    : null;
+  const real = previewImageSize(node.imgs?.[0]);
+  const live = real ? { w: real.w, h: real.h } : null;
   const panel = buildModePanel(state.mode, node, state, writeState, () => updateInfoBar(node),
     "loadImagePixState",
     { previewMaxW: 134, previewMaxH: 96, cropOnly: true, inputDims: live, oneLine: true });
@@ -531,12 +551,31 @@ function injectLoadImageNodes2CSS() {
     // Collapse that container so our widget area is the SOLE grower and fills the
     // node, like native Load Image. It is the only `flex:1` div immediately after
     // the widget grid; we render our own preview, so hiding it loses nothing.
-    ".lg-node:has(.pix-li-root) .lg-node-widgets + div.flex-1{display:none !important;}";
+    ".lg-node:has(.pix-li-root) .lg-node-widgets + div.flex-1{display:none !important;}" +
+    // The body is lifted over the output-dot band (nudgeCardsIntoSlots), so the
+    // root's opaque panel colour would cover the output labels. The Vue node
+    // draws its own body colour behind it. Scoped to .lg-node so the rule is
+    // inert in Classic after a live renderer switch (the Mini's rule).
+    ".lg-node:has(.pix-li-root) .pix-li-root{background:transparent !important;}" +
+    // ...and the root + inner layer lie over the output dots and labels: let the
+    // pointer through them to core's slot elements; every control keeps its own
+    // (Reference Images' rule, UI#45). The cards strip is none inline.
+    ".lg-node:has(.pix-li-root) .pix-li-root,.lg-node:has(.pix-li-root) .pix-li-inner{pointer-events:none;}" +
+    ".lg-node:has(.pix-li-root) .pix-li-inner > *{pointer-events:auto;}" +
+    // ...except where core turns a node's widgets off with a pointer-events-none
+    // class above them: Space held to pan (read-only canvas) and the App builder's
+    // "select inputs" mode, whose click wrapper must get the click. Our explicit
+    // auto beat core's inherited none there (measured 2026-12-16: Space+drag over
+    // a chip or the picture did not pan, the builder checkbox did not toggle).
+    ".lg-node:has(.pix-li-root) .pointer-events-none .pix-li-inner > *{pointer-events:none;}";
   document.head.appendChild(s);
 }
 
-// Cards strip height for the Nodes 2.0 preview.
-const LI_CARDS_H = 124;
+// Cards strip height for the Nodes 2.0 preview. 136, not the old 124: the strip
+// is lifted beside the 7 output dots (a 140 px band, measured on 1.61), and at
+// 136 it sits centred on that band with the Upload button still starting below
+// the last dot. The painted cards stay 118 tall, centred in the strip.
+const LI_CARDS_H = 136;
 // Nodes 2.0 preview-canvas FLOOR (issue #1). The preview canvas is a flex
 // grower inside the controls panel (the node's sole grower widget), so it fills
 // any extra node height: drag the node taller and the preview grows instead of
@@ -572,7 +611,8 @@ function createLoadImagePreviewCanvas(node) {
   // Cards canvas — at the TOP of the node body (like Legacy's top-right cards).
   const cardsCv = document.createElement("canvas");
   cardsCv.className = "pix-li-cards-canvas";
-  cardsCv.style.cssText = `display:block;width:100%;height:${LI_CARDS_H}px;box-sizing:border-box;`;
+  // pointer-events:none: once lifted it lies over the output dots' row band.
+  cardsCv.style.cssText = `display:block;width:100%;height:${LI_CARDS_H}px;box-sizing:border-box;flex-shrink:0;pointer-events:none;`;
   root.insertBefore(cardsCv, root.firstChild);
   node._pixLiCardsCanvas = cardsCv;
 
@@ -591,6 +631,12 @@ function createLoadImagePreviewCanvas(node) {
   const ro = new ResizeObserver(() => renderLoadPreviewCanvas(node));
   ro.observe(imgCv);
   node._pixLiPreviewRO = ro;
+  // A node resize changes core's fixed row height: re-stretch the inner layer
+  // over the band the lift freed (liFillFrame). It writes only the absolute
+  // inner's `bottom`, which cannot resize the root: no observer loop.
+  const fillRo = new ResizeObserver(() => liFillFrame(node));
+  if (node._pixLiRoot) fillRo.observe(node._pixLiRoot);
+  node._pixLiFillRO = fillRo;
 
   // The ResizeObserver doesn't fire on graph zoom (clientWidth is unchanged), so
   // re-render when the zoom (= backing scale) changes to keep the image crisp.
@@ -602,6 +648,136 @@ function createLoadImagePreviewCanvas(node) {
   );
 
   requestAnimationFrame(() => updateLoadPreview(node));
+}
+
+// ── Nodes 2.0: lift the cards beside the 7 output dots, as Classic has them ──
+// Load Image Mini's block-nudge (load-image-mini.md 'Nodes 2.0: cards'): Nodes
+// 2.0 has no dead space to paint in, so the output-slot BLOCK gets a negative
+// bottom margin and the body (cards strip first) rises up beside the dots.
+// Writes DOM style only (never node.size / properties / slots), so it cannot
+// mark a workflow modified, and it is wrapped in try/catch: if a future frontend
+// defeats it, the cards stay a strip below the dots and the node still works.
+// Asked for on Discord 2026-12-15 (#pixaroma-nodes, Classic vs Nodes 2.0 shot).
+function liSlotBlock(el) {
+  return el?.querySelector(".lg-slot--output")?.parentElement?.parentElement || null;
+}
+// Our own negative inline margin is the mark. Vue REPLACES the element on a
+// re-render (no inline style), so this reads false exactly when a re-apply is
+// due. Never a geometric check: that never settles and flickers every poll.
+function liIsNudged(block) {
+  return !!block && parseFloat(block.style.marginBottom || "0") < 0;
+}
+// Core's widget-row wrappers around our root now lie over the output labels
+// (measured: the label hit core's row div, not the slot). A label starts no wire
+// (core's own Load Image neither, real drag 2026-12-16: only the dot does), but
+// it is core's slot element (hover, menus) and must get the pointer as on a
+// native node.
+// Let the pointer through every wrapper between our root and the node body;
+// our controls keep theirs (.pix-li-inner > * is auto). Re-checked each poll
+// tick, since Vue can re-render the widget row without touching the slots.
+// A wrapper core marks `pointer-events-auto` is left alone (and given back a
+// none we wrote while it was off): the App builder's input-select wrapper takes
+// its click there, and the widget area's own class flips with Space-to-pan.
+function liPassThrough(node, el, block) {
+  for (let x = node._pixLiRoot?.parentElement; x && x !== el && !x.contains(block); x = x.parentElement) {
+    if (x.classList?.contains("pointer-events-auto")) {
+      if (x.style.pointerEvents === "none") x.style.pointerEvents = "";
+    } else if (x.style.pointerEvents !== "none") x.style.pointerEvents = "none";
+  }
+}
+// Frontend 1.61 gives the widget row a FIXED inline height, node height minus
+// the WHOLE output band (measured: `height: 942px` on a 1100 node). Lifted, the
+// band's height is then left EMPTY under the panel on any node taller than its
+// minimum (the reserve guard read 156 px on 420x1100). Stretch our absolute
+// inner layer down to the node body's bottom instead: absolute, so it changes
+// no height anything measures (no growth, never "modified"), capped at the lift,
+// and 0 whenever the body is not lifted. Runs on the root's ResizeObserver (a
+// node resize changes the row) and after each lift.
+function liFillFrame(node) {
+  const inner = node._pixLiInner, root = node._pixLiRoot;
+  if (!inner || !root) return;
+  let ext = 0;
+  try {
+    const el = isVueNodes() && !node.flags?.collapsed ? root.closest(".lg-node") : null;
+    const block = liSlotBlock(el);
+    if (block && liIsNudged(block) && root.offsetHeight > 0) {
+      let body = root.parentElement;
+      while (body && body !== el && !body.contains(block)) body = body.parentElement;
+      if (body && body !== el) {
+        const rr = root.getBoundingClientRect(), br = body.getBoundingClientRect();
+        const s = rr.height / root.offsetHeight || 1;
+        const pad = parseFloat(getComputedStyle(body).paddingBottom) || 0;
+        const room = Math.floor((br.bottom - rr.bottom) / s - pad);
+        ext = Math.max(0, Math.min(room, node._pixLiLift || 0));
+      }
+    }
+  } catch { ext = 0; }
+  const v = ext > 0 ? -ext + "px" : "";
+  if (inner.style.bottom !== v) inner.style.bottom = v;
+}
+function nudgeCardsIntoSlots(node) {
+  if (!isVueNodes() || node.flags?.collapsed) return;
+  try {
+    const cv = node._pixLiCardsCanvas;
+    if (!cv || cv.style.display === "none") return;
+    // OUR node's element, found from our own root: `.lg-node[data-node-id]`
+    // is not page-unique (a node left in a closed subgraph keeps its id).
+    const el = node._pixLiRoot?.closest?.(".lg-node");
+    const block = liSlotBlock(el);
+    const col = el?.querySelector(".lg-slot--output")?.parentElement;
+    if (!block || !col) return;
+    if (liIsNudged(block)) { liPassThrough(node, el, block); return; }
+    // Measure the natural layout first.
+    block.style.marginBottom = "0px";
+    const ch = cv.offsetHeight;
+    // Not lifted (yet): the inner layer must not stay stretched for a lift that
+    // a re-render just dropped.
+    if (ch <= 0 || block.offsetHeight <= 0) { liFillFrame(node); return; }
+    const cr = cv.getBoundingClientRect();
+    const s = cr.height / ch || 1;           // the canvas zoom, as a CSS transform
+    const br = block.getBoundingClientRect();
+    const colR = col.getBoundingClientRect();
+    const next = cv.nextElementSibling?.getBoundingClientRect();
+    const gap = next && next.height > 0 ? (next.top - cr.bottom) / s : 7;
+    const blockTop = br.top / s, blockH = br.height / s, cvTop = cr.top / s;
+    // Centre the strip on the dot band, but never so low that the first control
+    // under it starts before the last dot ends (+3 px air).
+    const wantTop = Math.max(blockTop + (blockH - ch) / 2, blockTop + blockH + 3 - gap - ch);
+    const lift = Math.round(cvTop - wantTop);
+    if (lift <= 0) { liFillFrame(node); return; }
+    block.style.marginBottom = -lift + "px";
+    node._pixLiLift = lift;
+    // The dots + labels get the pointer through the body that now lies over the
+    // band (liPassThrough). NO inline pointer-events on the block or its column
+    // (the Mini writes none / auto): an inline auto beats the none core gives the
+    // whole node while Space pans, and a Space+drag from a label did not pan
+    // (space_pan_sweep.mjs, 2026-12-16). Inherited, they follow core.
+    liPassThrough(node, el, block);
+    // How far the cards must stop short of the canvas's right edge to stay clear
+    // of the labels (measured, so a longer translated label is respected too).
+    node._pixLiCardsReserve = Math.max(0, Math.ceil((cr.right - colR.left) / s)) + 8;
+    liFillFrame(node);
+    renderLoadPreviewCanvas(node);
+  } catch { /* nudge failed: the cards stay a strip below the dots */ }
+}
+// Vue replaces the node element on re-renders (orphaning any observer) and can
+// add slots a frame late: a self-heal poll, one style read per tick when settled.
+// It stops for a node no canvas can show (a Ctrl+C / Alt-drag copy, or a node
+// left inside a subgraph of a closed workflow: neither gets onRemoved,
+// js/shared/live_node.mjs); onAdded starts it again for a node that is put on a
+// graph later (core's asset browser adds a node a tick after creating it).
+function watchCardsNudge(node) {
+  if (!isVueNodes() || node._pixLiNudgePoll) return;
+  node._pixLiNudgePoll = setInterval(() => {
+    if (!isLiveNode(node)) { unwatchCardsNudge(node); return; }
+    nudgeCardsIntoSlots(node);
+  }, 350);
+  nudgeCardsIntoSlots(node);
+  requestAnimationFrame(() => { nudgeCardsIntoSlots(node); setTimeout(() => nudgeCardsIntoSlots(node), 120); });
+}
+function unwatchCardsNudge(node) {
+  if (node._pixLiNudgePoll) clearInterval(node._pixLiNudgePoll);
+  node._pixLiNudgePoll = null;
 }
 
 // The preview the CURRENT renderer needs. setupLoadImageNode chooses once, but
@@ -630,6 +806,7 @@ function applyLoadImageRenderer(node, vue) {
     injectLoadImageNodes2CSS();
     refreshVueNodeSlots(node);
     updateLoadPreview(node);
+    watchCardsNudge(node);
     // Nodes 2.0 takes a node's height from its content only when the node is
     // CREATED, so one made in Classic keeps its Classic height - too short for the
     // two canvases, which spilled 167px out of the bottom (measured 2026-09-26).
@@ -640,7 +817,13 @@ function applyLoadImageRenderer(node, vue) {
     // a user action, never the load path.
     const fit = () => {
       if (!isVueNodes() || !node._pixLiRoot) return;
-      const short = (node._pixLiMeasureHeight?.() ?? 0) - node._pixLiRoot.offsetHeight;
+      // Lift the cards first, so the shortfall is measured on the final layout
+      // (else the node grows by the band height it is about to get back).
+      nudgeCardsIntoSlots(node);
+      liFillFrame(node);
+      // The inner layer, not the root: lifted, it reaches over the freed band.
+      const inner = node._pixLiInner || node._pixLiRoot;
+      const short = (node._pixLiMeasureHeight?.() ?? 0) - inner.offsetHeight;
       if (node._pixLiRoot.offsetHeight > 0 && short > 1) {
         node.setSize?.([node.size[0], Math.ceil(node.size[1] + short)]);
       }
@@ -653,6 +836,8 @@ function applyLoadImageRenderer(node, vue) {
     try { cancelAnimationFrame(node._pixLiZoomRaf); } catch {}
     node._pixLiZoomRaf = null;
     delete widget.computeLayoutSize;   // back to DOMWidget's own, as a Classic-built node has it
+    unwatchCardsNudge(node);           // Classic paints the cards in the slot dead space
+    liFillFrame(node);                 // no stretched inner layer in Classic
   }
   updateInfoBar(node);
 }
@@ -669,6 +854,14 @@ function setupLoadImageNode(node) {
   // Remove the auto-created widget-input slots (image / upload) so the node
   // shows no connectable input dot (Load Image Pixaroma Pattern #17).
   stripInputs(node);
+
+  // Nodes 2.0, frontend 1.61+: core adds 232 px under the body for ITS picture
+  // preview (imagePreviewGrowth) whenever it thinks the node shows one, and we
+  // hide that preview, so it was empty space nothing could remove (Discord
+  // 2026-12-15). hideOutputImages is core's own switch for nodes that draw
+  // their picture themselves (its Painter / Image Crop); only the Nodes 2.0
+  // node reads it, so Classic is unchanged. load-image.md #22.
+  node.hideOutputImages = true;
 
   // Brand default colors applied globally by js/brand/index.js.
 
@@ -813,6 +1006,7 @@ function setupLoadImageNode(node) {
     widget.computeLayoutSize = () => ({ minHeight: measureContentHeight(), minWidth: 1 });
     createLoadImagePreviewCanvas(node);
     injectLoadImageNodes2CSS();
+    watchCardsNudge(node);   // the cards beside the output dots, as in Classic
   }
   // ...and again whenever the renderer is switched live. A copy that is never
   // added to a graph, or a node left inside a subgraph of a closed workflow, is
@@ -958,9 +1152,9 @@ function setupLoadImageNode(node) {
               // real filename — keep the last real pick so the Filename output
               // stays the original (issue #51).
               if (!/clipspace/i.test(v)) node._pixLiOrigName = v;
-              // Paste (Clipspace) leaves the node with NO picture in the Classic
-              // renderer, because core clears node.imgs and only repopulates it
-              // in Nodes 2.0 - see schedulePreviewRepair.
+              // Paste (Clipspace) leaves the node with NO picture: core clears
+              // node.imgs, and with hideOutputImages set its Nodes 2.0 gallery
+              // no longer repopulates it either - see schedulePreviewRepair.
               schedulePreviewRepair(node);
             }
           },
@@ -1107,6 +1301,7 @@ function setupLoadImageNode(node) {
       const settleSize = (tries) => requestAnimationFrame(() => {
         const inner = node._pixLiInner;
         if (isGraphLoading() || !inner || typeof node.setSize !== "function") return;
+        nudgeCardsIntoSlots(node);   // measure the clip on the lifted layout
         const clipped = inner.scrollHeight - inner.clientHeight;
         if (clipped > 1 && tries > 0) {
           node.setSize([node.size[0], (node.size[1] || 0) + clipped + 2]);
@@ -1209,6 +1404,14 @@ app.registerExtension({
       return r;
     };
 
+    // A node put on a graph after its first poll tick (see watchCardsNudge).
+    const _origAdded = nodeType.prototype.onAdded;
+    nodeType.prototype.onAdded = function () {
+      const r = _origAdded?.apply(this, arguments);
+      if (this._pixLiCardsCanvas) watchCardsNudge(this);
+      return r;
+    };
+
     const _origRemoved = nodeType.prototype.onRemoved;
     nodeType.prototype.onRemoved = function () {
       // Close any open dropdown popup so its document-level capture listeners
@@ -1222,8 +1425,11 @@ app.registerExtension({
       this._pixLiImgPoll = null;
       try { this._pixLiPreviewRO?.disconnect(); } catch {}
       this._pixLiPreviewRO = null;
+      try { this._pixLiFillRO?.disconnect(); } catch {}
+      this._pixLiFillRO = null;
       try { cancelAnimationFrame(this._pixLiZoomRaf); } catch {}
       this._pixLiZoomRaf = null;
+      unwatchCardsNudge(this);
       try { this._pixLiFloorOff?.(); } catch {}
       this._pixLiFloorOff = null;
       if (_activeLoadImageNode === this) _activeLoadImageNode = null;

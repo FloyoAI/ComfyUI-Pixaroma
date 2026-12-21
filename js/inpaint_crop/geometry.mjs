@@ -30,6 +30,17 @@ const roundMult = (v, m) => {
 };
 const clampi = (v, lo, hi) => Math.max(lo, Math.min(hi, roundHalfEven(v)));
 
+// The params the NODE builds from its widgets (mirror of node_inpaint_crop._params): the one
+// Target knob is the force square, and the keep / free ceiling is max_size (2048) or the
+// target when it is higher (a 4096 target gave 2048, Discord 2026-12-14).
+export function nodeParams(params) {
+  const p = params || {};
+  return {
+    ...p, target_w: p.target, target_h: p.target,
+    max_size: Math.max(GEO_DEFAULTS.max_size, p.target || 0),
+  };
+}
+
 export function computeRegion(bbox, W, H, params) {
   const p = { ...GEO_DEFAULTS, ...(params || {}) };
   W = Math.round(W); H = Math.round(H);
@@ -184,4 +195,19 @@ export function seamAlphaFromAlpha(data, w, h, k) {
     out[i] = t * t * (3 - 2 * t);                  // smoothstep, same as the node
   }
   return out;
+}
+
+// Whole-crop seam alpha at one pixel - the canvas mirror of Python `_feather_alpha`
+// (nodes/_inpaint_helpers.py): 0 outside the crop rectangle (rx, ry, rw, rh), inside an
+// inward linear ramp from the rectangle's edges over `k` px. `border` = [top, bottom,
+// left, right]: true where that edge lies ON the picture's own border, which is NOT faded
+// (nothing of the old picture lies beyond it; the fade only let the old content show
+// through, 2026-12-10), the same as the node. Pure + DOM-free for unit testing.
+export function rectFeatherAt(x, y, rx, ry, rw, rh, k, border) {
+  if (x < rx || x >= rx + rw || y < ry || y >= ry + rh) return 0;
+  if (k <= 0) return 1;
+  const b = border || [];
+  const dist = Math.min(b[2] ? Infinity : x - rx, b[3] ? Infinity : rx + rw - 1 - x,
+                        b[0] ? Infinity : y - ry, b[1] ? Infinity : ry + rh - 1 - y);
+  return Math.max(0, Math.min(1, dist / k));
 }
