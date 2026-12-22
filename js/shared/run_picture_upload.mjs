@@ -7,6 +7,7 @@
 // deterministic name first, and only when the server renames it, send the pictures again under a fresh random key.
 
 import { api } from "../../../scripts/api.js";
+import { FLOYO_SHARED_SERVER } from "./floyo.mjs";
 
 /** 16 random hex digits, the same shape as a render key, so Python's name check takes it.
  *  getRandomValues also works on a plain http LAN address (crypto.randomUUID does not). */
@@ -45,7 +46,10 @@ async function uploadSet(shot, passes, key, nameOf, subfolder) {
  *  @returns {Promise<{key: string, names: object}>}  `key` differs from the one given when the server renamed a file:
  *  then every name uploaded before under the old key is void (the pictures of one Run share ONE key). */
 export async function uploadRunPictures(shot, passes, all, key, nameOf, subfolder) {
-  const names = await uploadSet(shot, passes, key, nameOf, subfolder);
+  // FLOYO: start with a fresh name. Floyo renames a repeated name anyway, and two uploads of the
+  // same name at once (Run pressed while an earlier upload is still going) fail with a 500, which
+  // sent the Run without its pictures.
+  const names = FLOYO_SHARED_SERVER ? null : await uploadSet(shot, passes, key, nameOf, subfolder);
   if (names) return { key, names };
   const fresh = freshKey();
   const again = await uploadSet(shot, all, fresh, nameOf, subfolder);
