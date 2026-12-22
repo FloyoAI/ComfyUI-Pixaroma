@@ -224,7 +224,7 @@ const HELP = {
       },
       {
         heading: "Put the seed in your file names",
-        body: "You can print the seed into a saved file name. In a Save Image, Save Mp4 Pixaroma, or Preview Image Pixaroma node's filename field, type `%Seed Pixaroma.seed%` where you want the number, for example `portrait_%Seed Pixaroma.seed%`. On save it becomes `portrait_2137`.\n\nAlways point at THIS node, not the sampler: `%Seed Pixaroma.seed%`, not `%KSampler.seed%` (once wired, the sampler no longer holds the number, this node does). If you rename this node on the canvas, use the new name in the token. With more than one Seed node, rename them so each token points at the right one.",
+        body: "You can print the seed into a saved file name. In a Save Image, Save Mp4 Pixaroma, or Preview Image Pixaroma node's filename field, type `%Seed Pixaroma.seed%` where you want the number, for example `portrait_%Seed Pixaroma.seed%`. On save it becomes `portrait_2137`.\n\nAlways point at THIS node, not the sampler: `%Seed Pixaroma.seed%`, not `%KSampler.seed%` (once wired, the sampler no longer holds the number, this node does). If you rename this node on the canvas, use the new name in the token, or use `%PixaromaSeed.seed%`, which works whatever the node is called (a name with a dot in it, like `Seed (4. fixed)`, can never work as a token). The `+ Seed` button in Save Image and Save Video Pixaroma writes the right one for you. With more than one Seed node, rename them so each token points at the right one.",
       },
       {
         heading: "Tips",
@@ -522,7 +522,7 @@ const HELP = {
         defs: [
           ["softness", "How far the seam feathers when the crop is pasted back. Higher values grow the crop a little so the soft blend has room (you'll see the crop box expand). The editor previews it live; it travels to Inpaint Stitch automatically."],
           ["blend mode", "How the result is pasted back. Mask: only the area you painted is replaced, the rest of the crop keeps the original (the normal inpaint). Whole crop: the ENTIRE cropped box is replaced with the model's version - use when the model also relit or changed the surroundings, or for an img2img-style pass."],
-          ["size mode", "Keep shape scales the long side to the target with no stretching (best quality). Force size outputs a square. Free keeps the natural size."],
+          ["size mode", "Keep shape scales the long side to the target with no stretching (best quality). Force size outputs a square. Free keeps the natural size, up to 2048 on the long side, or up to the target when you set it higher (the target goes up to 16384)."],
           ["context px", "How much surrounding area to include around your mask."],
           ["mask grow / blur", "Expand the mask before cropping, and soften the mask the model sees."],
           ["invert mask", "Flip the mask so the inpaint hits the OPPOSITE area (swap subject and background). Works on a wired or painted mask - no separate Invert Mask node needed."],
@@ -1086,7 +1086,7 @@ const HELP = {
           ["%width% / %height%", "The image size in pixels."],
           ["%batch_num%", "The frame's position inside a batch (0, 1, 2 ...)."],
           ["%run_time%", "How long the run took until this node saved, like 42s, 1m05s or 1h02m05s. The clock starts when ComfyUI starts the run, so time spent waiting in the queue does not count, and it stops when this node saves, so it can be a little under ComfyUI's own \"Prompt executed in\" time. The counter keeps counting whatever the time: `image_%counter%_%run_time%` gives image_001_42s.png, then image_002_47s.png. Keep a _ or - between %counter% and %run_time%, or the two numbers run together and the counter jumps. `Save now` after a Preview writes the time of the run that made the picture. The `Will save as` line shows it as ‹run time› until a run fills it in. If ComfyUI is started with --cache-none it cannot tell when a run began, and the name gets the word unknown instead."],
-          ["%Seed Pixaroma.seed%", "A node reference: prints another node's value into the name, like the seed that made the image. The `+ Model` chip builds one automatically for your model loader, so the model's name lands in the filename."],
+          ["%Seed Pixaroma.seed%", "A node reference: prints another node's value into the name, like the seed that made the image. The `+ Seed` chip builds it for the Seed Pixaroma node in this workflow (when that node was renamed it writes `%PixaromaSeed.seed%`, which works whatever the title), and the `+ Model` chip builds one for your model loader, so the model's name lands in the filename."],
         ],
       },
       {
@@ -1227,12 +1227,12 @@ const HELP = {
         body: "ComfyUI has two different kinds of video on the wire, and this node accepts both, so there are two inputs. You only ever need one of them.",
         defs: [
           ["video_frames", "A batch of frames. This is what Load Video Pixaroma's `video_frames` output gives you, and what a video model produces."],
-          ["video", "ComfyUI's own video type, such as the output of its Load Video node. The sound stored in the video comes along with it, so you do not need to wire `audio` as well. It also keeps its own frame rate, so it comes out the same length it went in and the `fps` setting is ignored for it."],
+          ["video", "ComfyUI's own video type, such as the `video` output of Load Video Pixaroma or ComfyUI's own Load Video node. The sound stored in the video comes along with it, so you do not need to wire `audio` as well. It also keeps its own frame rate, so it comes out the same length it went in and the `fps` setting is ignored for it."],
         ],
       },
       {
-        heading: "What using the video input costs",
-        body: "A video wired into `video` is unpacked into frames and then encoded again, so re-saving a video loses a little quality, and a long clip is held in memory while it is read. If you already have the frames, wiring them in avoids both.\n\nIf you connect both inputs, `video_frames` is the one used, and the node prints a line saying so rather than quietly picking for you. A trimmed video (from ComfyUI's Video Slice) saves the trimmed part, not the whole file.",
+        heading: "How a video wired into video is saved",
+        body: "A whole video file is saved straight from the file. Its frames are not loaded into memory, so a long or 4K phone clip is quick. An H.264 video, which is what most mp4 files are, keeps its picture exactly as it is, with no quality loss; only a new mp4 is written around it, with your workflow inside. Anything else is converted on the way: HEVC from a phone, a webm, and a few special H.264 files, such as lossless ones or clips that were cut without converting. With `trim_to_audio` on, the picture is always encoded again, because it has to end at an exact moment.\n\nA video that was trimmed, cropped or made inside the workflow is unpacked into frames first and then encoded. That is slower and a long clip needs a lot of memory.\n\nIf you connect both inputs, `video_frames` is the one used, and the node prints a line saying so rather than quietly picking for you. A trimmed video (from ComfyUI's Video Slice) saves the trimmed part, not the whole file.",
       },
       {
         heading: "How to use",
@@ -1385,6 +1385,7 @@ const HELP = {
           "Click `choose video to upload` to add a file from your computer, or pick one from the dropdown (use the arrows to flip through).",
           "Or drag a video file from your computer and drop it on the node: it is uploaded and loaded into this node.",
           "Wire `video_frames` into an image or video node. To rebuild a video later, send `video_frames` and `audio` straight into Save Mp4 Pixaroma.",
+          "Only need the clip as it is, to save it again, take its first and last frame or send it to a node with a video input? Wire the `video` output instead. The frames are then not loaded at all, so even a long phone clip is ready at once.",
           "The clip plays in the preview as soon as it is selected, no need to run first.",
         ],
       },
@@ -1407,14 +1408,19 @@ const HELP = {
           ["fps", "Frames per second of the loaded clip."],
           ["width / height", "Frame size in pixels, after any resize."],
           ["duration", "Length of the loaded clip in seconds."],
+          ["video", "The whole clip as one wire, picture and sound together, for nodes with a video input: Save Mp4 Pixaroma, First Last Frame Pixaroma and ComfyUI's own video nodes. With the loading controls left as they are it is the file itself. With any of them changed it carries the changed frames and the cut sound."],
         ],
+      },
+      {
+        heading: "When the frames are not loaded",
+        body: "Loading every frame is what takes the time and the memory. So when nothing is wired to `video_frames` and the loading controls are left as they are, the node skips it: it reads the size, the frame rate and the number of frames, and passes the file on through `video`. Wire `video_frames` later and the next run loads them. Nothing to switch on. A few unusual files are loaded anyway, because their frames can only be counted that way.",
       },
       {
         heading: "Requirements",
         body: "Load Video reads frames with PyAV (or imageio as a fallback) and gets audio with ffmpeg. Most ComfyUI setups already have these, so usually there is nothing to install. If you ever see a 'video reader' message, install PyAV: in ComfyUI Manager use its pip install option and enter `av` (portable Windows: run `python_embeded\\python.exe -m pip install av` in your ComfyUI folder).",
       },
     ],
-    footer: "Pairs with Save Mp4 Pixaroma; video_frames and audio wire straight across.",
+    footer: "Pairs with Save Mp4 Pixaroma; video_frames and audio wire straight across, or just the one video wire.",
   },
 
   "PixaromaLoadVideoFrame": {
@@ -1654,7 +1660,7 @@ const HELP = {
         ],
       },
     ],
-    footer: "Common models: `birefnet.safetensors` (standard), `birefnet-hr.safetensors` (high-res), `birefnet-matting.safetensors` (best for hair / fur).",
+    footer: "Common models: `birefnet.safetensors` (standard), `birefnet-hr.safetensors` (high-res), `birefnet-matting.safetensors` (best for hair / fur), `birefnet_v2_dis5k_bf16.safetensors` (BiRefNet v2, fine detail like hair strands and wires; needs ComfyUI 0.48 or newer).",
   },
 
   "PixaromaPauseImage": {
@@ -2216,7 +2222,7 @@ const HELP = {
     sections: [
       {
         heading: "What it does",
-        body: "A seamless pattern or texture has to join on all four sides: its right edge continues into its left edge, its bottom edge into its top edge. Newer models never learned that, so you only get it on a lucky seed.\n\nThis node changes the model and the VAE so the picture they make has no edge at all. It joins on every seed, with any prompt. Same speed, nothing downloaded, and the loaded models are not changed: it works on a copy inside the run.",
+        body: "A seamless pattern or texture has to join on all four sides: its right edge continues into its left edge, its bottom edge into its top edge. Newer models never learned that, so you only get it on a lucky seed.\n\nThis node changes the model and the VAE so the picture they make has no edge at all. It joins on every seed, with any prompt. Nothing downloaded, and the loaded models are not changed: it works on a copy inside the run.\n\nOn ComfyUI 0.49 or newer, Z-Image uses ComfyUI's own seamless wrap instead of ours, about half a second slower per picture. Ours left a faint cross where the tiles meet on flat materials like plain fabric; ComfyUI's does not. The other models keep ours, which is as good there and faster.",
       },
       {
         heading: "Where it goes",

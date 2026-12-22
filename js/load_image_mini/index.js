@@ -22,6 +22,7 @@ import { attachCanvasSnapshot } from "../shared/canvas_snapshot.mjs";
 import { applyAdaptiveCanvasOnly, isVueNodes, canvasBackingScale, installZoomRepaint } from "../shared/nodes2.mjs";
 import { onRendererChange } from "../shared/renderer_switch.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
+import { previewImageSize } from "../shared/preview_size.mjs";
 import { labelFromNodeTitle } from "../shared/widget_label.mjs";
 import {
   setSelectedImage, updateNativePreview, previewMatches, pickAndUploadFile,
@@ -226,7 +227,11 @@ function currentImage(node) {
 function cardsInfo(node) {
   const img = currentImage(node);
   if (!img) return { mode: "msg", text: "Upload or pick an image" };
-  const inW = img.naturalWidth, inH = img.naturalHeight;
+  // previewImageSize, not naturalWidth: in Nodes 2.0 core may hold a <=1024 px
+  // COPY of a big picture in node.imgs (js/shared/preview_size.mjs).
+  const real = previewImageSize(img, node._pixLiOnImageLoaded);
+  if (!real) return { mode: "msg", text: "Upload or pick an image" };
+  const inW = real.w, inH = real.h;
   const { w: outW, h: outH } = previewResize(inW, inH, readState(node));
   return { mode: "dual", inW, inH, outW, outH, changed: inW !== outW || inH !== outH };
 }
@@ -325,6 +330,36 @@ function isNudged(el) {
 // cards sitting a touch low. This extra lift centres the 44px cards canvas on the
 // 2-row slot band. Tuned against the live node (was ~10 layout px low).
 const NUDGE_EXTRA_LIFT = 8;
+// Frontend 1.61 gives the widget row a FIXED inline height: node height minus the
+// WHOLE output band. Lifted, that band's height was left EMPTY under the picture
+// on any Mini taller than its minimum (48 px on a 460x700 Mini, the reserve guard
+// read 60 where every other loader reads 12). Stretch the absolute inner layer
+// down to the node body's bottom instead (Load Image's liFillFrame, load-image.md
+// #23): absolute, so no height anything measures changes (never "modified"),
+// capped at the lift, and 0 whenever the body is not lifted. Runs on the root's
+// ResizeObserver (a node resize changes the row) and after each lift.
+function lmFillFrame(node) {
+  const inner = node._pixLmInner, root = node._pixLmRoot;
+  if (!inner || !root) return;
+  let ext = 0;
+  try {
+    const el = isVueNodes() && !node.flags?.collapsed ? root.closest(".lg-node") : null;
+    const block = el ? miniSlotBlock(el) : null;
+    if (block && parseFloat(block.style.marginBottom || "0") < 0 && root.offsetHeight > 0) {
+      let body = root.parentElement;
+      while (body && body !== el && !body.contains(block)) body = body.parentElement;
+      if (body && body !== el) {
+        const rr = root.getBoundingClientRect(), br = body.getBoundingClientRect();
+        const s = rr.height / root.offsetHeight || 1;
+        const pad = parseFloat(getComputedStyle(body).paddingBottom) || 0;
+        const room = Math.floor((br.bottom - rr.bottom) / s - pad);
+        ext = Math.max(0, Math.min(room, node._pixLmLift || 0));
+      }
+    }
+  } catch { ext = 0; }
+  const v = ext > 0 ? -ext + "px" : "";
+  if (inner.style.bottom !== v) inner.style.bottom = v;
+}
 function nudgeCardsIntoSlots(node) {
   if (!isVueNodes()) return;
   try {
@@ -343,8 +378,10 @@ function nudgeCardsIntoSlots(node) {
     // block out of flow so everything after it rises by (its height + a little).
     block.style.marginBottom = "0px";
     const h = block.offsetHeight;
-    if (h <= 0) return;
+    if (h <= 0) { lmFillFrame(node); return; }   // not lifted: no stretch left over
     block.style.marginBottom = (-(h + NUDGE_EXTRA_LIFT)) + "px";
+    node._pixLmLift = h + NUDGE_EXTRA_LIFT;
+    lmFillFrame(node);
     // The dots must stay draggable; the cards canvas over them is pointer-events:none.
     block.style.pointerEvents = "none";
     col.style.pointerEvents = "auto";
@@ -394,6 +431,7 @@ function applyMiniRenderer(node, vue) {
     if (node._pixLmImageCanvas) node._pixLmImageCanvas.style.display = "none";
     delete widget.computeLayoutSize;   // back to DOMWidget's own, as a Classic-built node has it
     unwatchCardsNudge(node);
+    lmFillFrame(node);                 // Classic: no lift, so the inner layer fills the root again
     node.setDirtyCanvas?.(true, true);
   }
 }
@@ -478,10 +516,14 @@ function renderPreviewCanvas(node) {
     const scale = Math.min((cssW - 12) / im.naturalWidth, areaH / im.naturalHeight, 1);
     const w = Math.round(im.naturalWidth * scale), h = Math.round(im.naturalHeight * scale);
     ctx.drawImage(im, Math.round((cssW - w) / 2), Math.round((areaH - h) / 2), w, h);
-    ctx.fillStyle = "#9a9a9a";
-    ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(`${im.naturalWidth} × ${im.naturalHeight}`, cssW / 2, cssH - DIMS_H / 2);
+    // Drawing the (possibly downscaled) copy is fine; the LABEL is the real size.
+    const real = previewImageSize(im, node._pixLiOnImageLoaded);
+    if (real) {
+      ctx.fillStyle = "#9a9a9a";
+      ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`${real.w} × ${real.h}`, cssW / 2, cssH - DIMS_H / 2);
+    }
   } else {
     ctx.fillStyle = "#151515";
     ctx.fillRect(0, 0, cssW, cssH);
@@ -531,6 +573,12 @@ function createPreviewCanvas(node) {
   const ro = new ResizeObserver(repaint);
   ro.observe(cv);
   node._pixLmPreviewRO = ro;
+  // A node resize changes core's fixed row height: re-stretch the inner layer
+  // over the band the lift freed (lmFillFrame). It writes only the absolute
+  // inner's `bottom`, which cannot resize the root: no observer loop.
+  const fillRo = new ResizeObserver(() => lmFillFrame(node));
+  if (node._pixLmRoot) fillRo.observe(node._pixLmRoot);
+  node._pixLmFillRO = fillRo;
 
   node._pixLmZoomOff = installZoomRepaint(
     node,
@@ -586,6 +634,10 @@ function setupNode(node) {
   const imageWidget = hideNativeCombo(node);
   node._pixLiImageWidget = imageWidget;   // api.mjs field name (shared backend)
   stripInputs(node);
+  // Nodes 2.0, frontend 1.61+: without this core adds 232 px of empty space
+  // under the body for its own (hidden) picture preview. Classic ignores it.
+  // load-image-mini.md "Sizing".
+  node.hideOutputImages = true;
 
   const { root, inner, cards } = buildRoot();
   node._pixLmRoot = root;
@@ -738,9 +790,10 @@ function setupNode(node) {
             if (v && !isGraphLoading()) {
               node._pixLiSelectedFilename = v;
               if (!/clipspace/i.test(v)) node._pixLiOrigName = v;
-              // Paste (Clipspace) leaves the node with NO picture in the Classic
-              // renderer (core clears node.imgs and only repopulates it in Nodes
-              // 2.0) - see schedulePreviewRepair in ../load_image/api.mjs.
+              // Paste (Clipspace) leaves the node with NO picture: core clears
+              // node.imgs, and with hideOutputImages set its Nodes 2.0 gallery
+              // no longer repopulates it either - see schedulePreviewRepair in
+              // ../load_image/api.mjs.
               schedulePreviewRepair(node);
             }
           },
@@ -907,6 +960,8 @@ app.registerExtension({
       this._pixLmImgPoll = null;
       try { this._pixLmPreviewRO?.disconnect(); } catch {}
       this._pixLmPreviewRO = null;
+      try { this._pixLmFillRO?.disconnect(); } catch {}
+      this._pixLmFillRO = null;
       try { this._pixLmZoomOff?.(); } catch {}
       this._pixLmZoomOff = null;
       try { cancelAnimationFrame(this._pixLmZoomRaf); } catch {}

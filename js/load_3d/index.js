@@ -13,6 +13,7 @@ import { onRendererChange } from "../shared/renderer_switch.mjs";
 import { registerNodeHelp } from "../shared/help.mjs";
 import { installNodeAccent, registerNodeSettings, repaintAccent } from "../shared/node_settings.mjs";
 import { installRefreshHook, onNodeDefsRefresh } from "../shared/refresh.mjs";
+import { uploadRunPictures } from "../shared/run_picture_upload.mjs";
 import {
   CLASS, HIDDEN_INPUT, MODEL_WIDGET, UI_WIDGET, NONE, CAPTURE_SUBFOLDER, renderKey,
 } from "./core.mjs";
@@ -21,7 +22,7 @@ import {
 } from "./ui.mjs";
 import {
   setModel, statusOf, captureModel, detach, requestDraw, modelVersion, clearCaches,
-  knownNodes, canvasAttached, refreshIfReplaced,
+  knownNodes, canvasAttached, refreshIfReplaced, attachCanvas,
 } from "./engine.mjs";
 import { openLoad3DPanel, closeLoad3DPanelFor, isLoad3DPanelOpenFor } from "./settings.mjs";
 import { LOAD_3D_HELP } from "./help.mjs";
@@ -75,6 +76,19 @@ function toggleSettings(node) {
 
 function syncModel(node) {
   setModel(node, String(modelWidget(node)?.value ?? NONE));
+}
+
+// The WAKE of a node the poll below detached (load-3d.md #16): frontend 1.61 keeps the node objects of a tab
+// you leave and hands the SAME node back (measured 12-19), so its face returned with no engine record and the
+// view froze on "Loading ...". The face back on the page fires the view's ResizeObserver, which lands here:
+// a node in a graph whose canvas is on the page but not attached gets its canvas and its model back.
+function wakeView(node) {
+  const els = node._pixL3dEls;
+  if (!node.graph || !els || !els.canvas.isConnected || canvasAttached(node)) return;
+  attachCanvas(node, els.canvas, () => renderFace(node));
+  syncModel(node);
+  renderFace(node);
+  watchModels();
 }
 
 // ── keep the view in step with the widget ──────────────────────────────────
@@ -167,7 +181,7 @@ app.registerExtension({
       // nothing, so the ResizeObserver stays quiet and the view would go soft.
       node._pixL3dZoomOff = installZoomRepaint(node, null, () => requestDraw(node), "_pixL3dRaf");
       try {
-        node._pixL3dRo = new ResizeObserver(() => requestDraw(node));
+        node._pixL3dRo = new ResizeObserver(() => { wakeView(node); requestDraw(node); });
         node._pixL3dRo.observe(node._pixL3dEls.vp);
       } catch (_e) { /* no ResizeObserver: redraws still come from every change */ }
       placeSizeInputs(node, slotHeight());
@@ -326,20 +340,6 @@ function outputLinked(node, i) {
   return !!(o && Array.isArray(o.links) && o.links.length);
 }
 
-async function uploadPicture(blob, filename) {
-  const body = new FormData();
-  body.append("image", blob, filename);
-  body.append("type", "temp");
-  body.append("subfolder", CAPTURE_SUBFOLDER);
-  body.append("overwrite", "true");
-  const res = await api.fetchApi("/upload/image", { method: "POST", body });
-  if (res.status !== 200) throw new Error(`the upload answered ${res.status}`);
-  const data = await res.json();
-  // FLOYO: Floyo answers with the stored path ("temp/<subfolder>/<file>"); keep the file name.
-  const name = String(data?.name || filename).split("/").pop();
-  return `${data?.subfolder || CAPTURE_SUBFOLDER}/${name} [temp]`;
-}
-
 // Only what something downstream reads is sent, so nothing else can change this
 // node's cache key: the picture's two names when image or mask is wired, the
 // width and height when either of those outputs is wired. Sending the size with
@@ -362,11 +362,9 @@ async function pictureState(node, model) {
     const hit = _uploaded.get(key);
     if (hit) return { ...hit, ...size };
     const shot = await captureModel(node, model, st);
-    const base = `l3d_${key}`;
-    const names = {
-      image: await uploadPicture(shot.image, `${base}.png`),
-      mask: await uploadPicture(shot.mask, `${base}_mask.png`),
-    };
+    const both = ["image", "mask"];
+    const { names } = await uploadRunPictures(shot, both, both, key,
+      (k, p) => `l3d_${k}${p === "mask" ? "_mask" : ""}.png`, CAPTURE_SUBFOLDER);
     _uploaded.set(key, names);
     while (_uploaded.size > 64) _uploaded.delete(_uploaded.keys().next().value);
     return { ...names, ...size };

@@ -124,7 +124,15 @@ export function injectCSS() {
     // title room, title-less or not): +5.5 px. Hug the content, as up to 1.61.2.
     ".lg-node:has(.pix-mon-root) .lg-node-widget{height:auto!important;grid-template-rows:auto!important;}",
     ".lg-node:has(.pix-mon-root) .lg-node-content{padding:0!important;}",
-    ".lg-node:has(.pix-mon-root) [class*=\"component-node-background\"]{padding:0!important;gap:0!important;background:transparent!important;}",
+    // The node body. Its class was component-node-background up to frontend 1.57 and
+    // is bg-node since 1.58, which brought its padding and grey back around the face.
+    // The test id is on both.
+    ".lg-node:has(.pix-mon-root) [class*=\"component-node-background\"],.lg-node:has(.pix-mon-root) [data-testid^=\"node-body-\"]{padding:0!important;gap:0!important;background:transparent!important;}",
+    // The pack chip: from frontend 1.61 it floats above the node, not in the footer.
+    ".lg-node:has(.pix-mon-root) > [data-testid=\"node-badges\"]{display:none!important;}",
+    // The box around the body keeps its own rounded background, which showed past the
+    // corners of an enlarged face (the face's radius grows with its size).
+    ".lg-node:has(.pix-mon-root) [data-testid=\"node-inner-wrapper\"]{background:transparent!important;}",
     // ⚠️ The footer row is matched by its OWN class, never with a nested
     // descendant ":has(.bg-node-component-surface)". That form has to be
     // re-evaluated against every div in the document on every class change, and
@@ -133,15 +141,20 @@ export function injectCSS() {
     // 0.33 ms/frame with our CSS off, 7.56 as shipped, 1.01 after this change -
     // this one selector was ~90% of the cost. See label/render.mjs for the full
     // note; Label and Run Timer carry the identical rule and the identical fix.
-    ".lg-node:has(.pix-mon-root) [class*=\"component-node-background\"] > div.text-muted-foreground,.lg-node:has(.pix-mon-root) .bg-node-component-surface{display:none!important;}",
+    ".lg-node:has(.pix-mon-root) [class*=\"component-node-background\"] > div.text-muted-foreground,.lg-node:has(.pix-mon-root) [data-testid^=\"node-body-\"] > div.text-muted-foreground,.lg-node:has(.pix-mon-root) .bg-node-component-surface{display:none!important;}",
     ".lg-node:has(.pix-mon-root) > div.absolute.border:not([data-testid]){display:none!important;}",
     ".lg-node:has(.pix-mon-root) [data-testid=\"node-state-outline-overlay\"],.lg-node:has(.pix-mon-root) > div.absolute.outline-none{inset:-2px!important;}",
     // Click-through so dragging and right-clicking reach the canvas and the node
     // behaves like a node ... EXCEPT the buttons, which are the one thing on this
     // face you are meant to press. The button rule has one more class than the
-    // blanket rule, so it wins even though both are !important.
+    // blanket rule, so it wins even though both are !important. NOT while core
+    // has the node off (`.lg-node.pointer-events-none`: Space-to-pan, App builder
+    // select, placing): then the page-wide rule in shared/nodes2.mjs must win, and
+    // this one was equally specific AND later in the page, so it beat it (a
+    // Space+drag from a button did not pan, measured 2026-12-16). The :not() adds
+    // a class, so it still beats the blanket rule when the node is on.
     ".lg-node:has(.pix-mon-root) .lg-node-widgets,.lg-node:has(.pix-mon-root) .lg-node-widgets *{pointer-events:none!important;}",
-    ".lg-node:has(.pix-mon-root) .pix-mon-btn{pointer-events:auto!important;}",
+    ".lg-node:not(.pointer-events-none):has(.pix-mon-root) .pix-mon-btn{pointer-events:auto!important;}",
 
     // ── the settings panel ────────────────────────────────────────────────
     // Plain px, NOT scaled: a settings panel is a workbench beside the canvas,

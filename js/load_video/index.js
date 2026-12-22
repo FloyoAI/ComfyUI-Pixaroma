@@ -1,6 +1,7 @@
 import { app } from "../../../scripts/app.js";
+import { api } from "../../../scripts/api.js";
 import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
-import { attachVideoSnapshot } from "../shared/video_snapshot.mjs";
+import { attachVideoSnapshot, browserShowsControls } from "../shared/video_snapshot.mjs";
 import { applyAdaptiveCanvasOnly,
   installCanvasZoomPassthrough, installNodeAccent, registerNodeAccent,
   onRendererChange, createSlotBand, settleSlotBand, watchSlotBand,
@@ -367,7 +368,7 @@ app.registerExtension({
       });
 
       // The source clip's size, on the LEFT of the slot band - this node's dead
-      // space is that side, because all seven dots are outputs on the right.
+      // space is that side, because all the dots are outputs on the right.
       // It describes the clip in the player, which is deliberately the SOURCE
       // (pattern #6), so the two always agree.
       const band = createSlotBand(wrap, "left");
@@ -468,6 +469,11 @@ app.registerExtension({
       media.addEventListener("click", (e) => {
         if (!video.src) return;
         e.stopPropagation();
+        // The browser shows its OWN controls (its video menu's "Show all controls",
+        // or fullscreen) and the click is on the live video: the browser plays /
+        // pauses it itself, and a second toggle here undid that (2026-12-20). On
+        // the still picture the target is the box, so this toggle still plays.
+        if (e.target === video && browserShowsControls(video)) return;
         if (video.paused) video.play().catch(() => {});
         else video.pause();
       });
@@ -652,3 +658,54 @@ app.registerExtension({
 // The colour option: a right-click "Load Video settings" entry, the gear in the
 // selection toolbar, and the shared colour panel behind both.
 registerNodeAccent("PixaromaLoadVideo", { title: "Load Video" });
+
+// ── What the wires ask for -> the hidden PixNeeds input ──────────────────────
+// Python cannot see which outputs are wired before it decides what to load, and
+// its cache key does not know either. So every Run carries it: "all" = the frames
+// are used, "audio" = the sound but no frames, "info" = neither. With the last
+// two the node loads no frames at all (_what_is_used in nodes/node_load_video.py).
+//
+// Written when a prompt is SUBMITTED (api.queuePrompt), not in graphToPrompt:
+// * the prompt is finished by then (bypassed nodes, subgraphs, Get / Set wires and
+//   every other change to the wires are already in it);
+// * a file exported for the API carries none, so it always loads everything. A
+//   value frozen in such a file would be wrong as soon as somebody re-wired it.
+//
+// With a loading control set (or wired) the frames are needed for the video output
+// too, so it says "all": a changing value would only run the nodes after it again.
+const LOADING_CONTROLS = ["max_frames", "force_fps", "skip_first_frames", "custom_width", "custom_height"];
+
+function injectNeeds(out) {
+  const used = new Map();
+  for (const id in out) {
+    if (out[id]?.class_type === "PixaromaLoadVideo") used.set(id, new Set());
+  }
+  if (!used.size) return;
+  for (const id in out) {
+    for (const v of Object.values(out[id]?.inputs || {})) {
+      if (Array.isArray(v) && v.length === 2) used.get(String(v[0]))?.add(Number(v[1]));
+    }
+  }
+  for (const [id, slots] of used) {
+    if (!out[id].inputs) out[id].inputs = {};
+    const inputs = out[id].inputs;
+    const changed = LOADING_CONTROLS.some((k) => Array.isArray(inputs[k]) || Number(inputs[k]) > 0);
+    inputs.PixNeeds = changed || slots.has(0) ? "all" : slots.has(1) ? "audio" : "info";
+  }
+}
+
+// ...args is forwarded untouched, so any option of the submit survives.
+if (api && !api._pixLoadVideoNeedsWrapped) {
+  api._pixLoadVideoNeedsWrapped = true;
+  const _origQueuePrompt_fn = api.queuePrompt;
+  const _origQueuePrompt = (...a) => _origQueuePrompt_fn.apply(api, a);
+  api.queuePrompt = async function (...args) {
+    try {
+      if (args[1]?.output) injectNeeds(args[1].output);
+    } catch (e) {
+      // Without PixNeeds the node loads everything, so a Run never depends on this.
+      console.warn("[Load Video] could not read which outputs are wired", e);
+    }
+    return _origQueuePrompt(...args);
+  };
+}

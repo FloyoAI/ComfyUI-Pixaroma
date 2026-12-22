@@ -8,6 +8,7 @@ import { onRendererChange } from "../shared/renderer_switch.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { attachCanvasSnapshot } from "../shared/canvas_snapshot.mjs";
+import { previewImageSize } from "../shared/preview_size.mjs";
 import { buildModePanel, previewResize, injectResizePanelCSS } from "../shared/resize_panel.mjs";
 import {
   injectCSS, buildModeChips, buildFooter, buildResampleAndUpscale,
@@ -150,8 +151,8 @@ function growToFit(node, tries = 10) {
 // must distinguish "refused" from "no preview available" (the cache is genuinely
 // right for a KSampler upstream, and genuinely wrong for a bypassed one), and
 // pixIrDims needs invalidating on a link change the way Longest Side clears its
-// run cache. Both are recorded as a follow-up, together with the five other
-// nodes that read an upstream preview unguarded.
+// run cache. The second is done (dimsSourceKey below, 2026-12-13); the first is
+// still a follow-up.
 function getInputDims(node) {
   const inp = node.inputs?.find((i) => i.name === "image");
   if (!inp || inp.link == null) return null;
@@ -159,9 +160,31 @@ function getInputDims(node) {
   if (!l && typeof node.graph?.links?.get === "function") l = node.graph.links.get(inp.link);
   if (!l) return null;
   const up = node.graph.getNodeById(l.origin_id);
-  const img = up?.imgs?.[0];
-  if (img?.naturalWidth) return { w: img.naturalWidth, h: img.naturalHeight };
-  return null;
+  // previewImageSize, not naturalWidth: in Nodes 2.0 core may hold a <=1024 px
+  // COPY of a big picture in node.imgs (js/shared/preview_size.mjs; it read
+  // 1024x448 for a 1920x840 picture). The 250 ms cards poll picks the real size
+  // up once it is known.
+  const d = previewImageSize(up?.imgs?.[0]);
+  return d ? { w: d.w, h: d.h } : null;
+}
+
+// Which nodes feed the inputs a Run's sizes depend on: "<origin id>:<slot>" per
+// input, "-" when unwired. A Run stores it with its sizes (pixIrDims.src) and the
+// card shows those sizes only while the wiring still matches: after a rewire to
+// a source it cannot read live, it kept the OLD picture's sizes until the next
+// Run (Discord forum thread 1581637975039541348). Read-only, like Longest Side's
+// link check: nothing is written on a wire change, so a load / paste / Ctrl+Z
+// cannot dirty the workflow. The origin, not the link id, so dropping the wire
+// back on the same output trusts the Run again.
+const DIMS_INPUTS = ["image", "width", "height", "longest_side"];
+function dimsSourceKey(node) {
+  const links = node.graph?.links;
+  return DIMS_INPUTS.map((name) => {
+    const id = node.inputs?.find((i) => i.name === name)?.link;
+    if (id == null) return "-";
+    const l = (typeof links?.get === "function" ? links.get(id) : null) || links?.[id];
+    return l ? `${l.origin_id}:${l.origin_slot}` : "?";
+  }).join("|");
 }
 
 function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = b; b = a % b; a = t; } return a || 1; }
@@ -180,7 +203,11 @@ function ratioLabel(w, h) {
 // empty space. Returns either a two-line INPUT/OUTPUT block or a message.
 function getReadoutInfo(node, wi) {
   const state = readState(node);
-  const cached = node.properties?.pixIrDims;       // {in_w,in_h,out_w,out_h} from last run
+  // {in_w,in_h,out_w,out_h,src} from the last run. Ignored once the wiring it
+  // came from changed (dimsSourceKey); a cache saved before 2026-12-13 has no
+  // src and is trusted as before.
+  let cached = node.properties?.pixIrDims;
+  if (cached?.src != null && cached.src !== dimsSourceKey(node)) cached = null;
   const live = getInputDims(node);
   const info = wi || wireInfo(node);
 
@@ -206,10 +233,12 @@ function getReadoutInfo(node, wi) {
     const { w, h } = previewResize(live.w, live.h, state);
     return { mode: "dual", inW: live.w, inH: live.h, outW: w, outH: h };
   }
+  // Unplugged before the cache: with no picture wired there is nothing to
+  // resize, whatever the last Run measured (it showed the old sizes).
+  if (!isWired(node, "image")) return { mode: "msg", text: "Connect an image" };
   if (cached) {
     return { mode: "dual", inW: cached.in_w, inH: cached.in_h, outW: cached.out_w, outH: cached.out_h };
   }
-  if (!isWired(node, "image")) return { mode: "msg", text: "Connect an image" };
   return { mode: "msg", text: "Run once to read size" };
 }
 
@@ -1113,7 +1142,9 @@ api.addEventListener("executed", ({ detail }) => {
 function applyResizeDims(node, frames) {
   const f = frames[0];
   if (!node.properties) node.properties = {};
-  node.properties.pixIrDims = { in_w: f.in_w, in_h: f.in_h, out_w: f.out_w, out_h: f.out_h };
+  // src = the wiring these sizes belong to (dimsSourceKey): the card stops
+  // showing them once it changes.
+  node.properties.pixIrDims = { in_w: f.in_w, in_h: f.in_h, out_w: f.out_w, out_h: f.out_h, src: dimsSourceKey(node) };
   node.setDirtyCanvas(true, true);
   node._pixIrRenderCards?.(true); // Nodes 2.0: refresh the cards canvas now (no-op in legacy)
 }

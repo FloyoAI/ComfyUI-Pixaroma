@@ -16,8 +16,9 @@ import { onRendererChange } from "../shared/renderer_switch.mjs";
 import { registerNodeHelp } from "../shared/help.mjs";
 import { installNodeAccent, registerNodeAccent } from "../shared/node_settings.mjs";
 import { capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
+import { uploadRunPictures } from "../shared/run_picture_upload.mjs";
 import { stateOf, renderKey } from "./state.mjs";
-import { buildFace, renderFace, requestDraw, destroyFace, setMsg, placeBand, sceneOf, WIDGET_MIN_H } from "./ui.mjs";
+import { buildFace, renderFace, requestDraw, destroyFace, dropScene, setMsg, placeBand, sceneOf, WIDGET_MIN_H } from "./ui.mjs";
 import { loadEngine, capture, cameraFor, onContextRestored } from "./engine.mjs";
 import { propText, cameraText } from "./words.mjs";
 import { openEditor, closeEditorFor } from "./editor.mjs";
@@ -42,15 +43,26 @@ const DEFAULT_H = 620;
 registerNodeHelp(CLASS, PROPS_HELP);
 registerNodeAccent(CLASS, { title: "Props", onChange: (node) => renderFace(node) });
 
-// ── a poll that lets go of nodes that are gone (a tab switch rebuilds every node object, Vue Compat #11) ──
+// ── a poll that lets go of nodes that are gone ──
+// SLEEP, never destroy (props.md "TAB SWITCH: SLEEP, NEVER DESTROY"): frontend 1.61 KEEPS the node objects of a tab you leave and gives the same
+// node back when you return (measured 12-19, onRemoved not called), so a destroyed face stayed an empty grey box.
+// Sleep frees the scene and the hooks but keeps the face and its ResizeObserver; the face coming back on the page
+// fires the observer, which wakes the node. A node really removed is cleaned up by onRemoved.
 const _known = new Set();
 let _poll = 0;
 function isProps(n) { return n?.comfyClass === CLASS || n?.type === CLASS; }
+function sleepNode(n) {
+  releaseLive(n, true);
+  try { cancelAnimationFrame(n._pixPpsRaf); } catch (_e) { /* none */ }
+  n._pixPpsRaf = 0;
+  dropScene(n);
+  _known.delete(n);
+}
 function watchNodes() {
   if (_poll) return;
   _poll = setInterval(() => {
     const live = new Set(buildIndex().values());
-    for (const n of [..._known]) if (!live.has(n) && !n._pixPpsEls?.root?.isConnected) { releaseLive(n); destroyFace(n); _known.delete(n); }
+    for (const n of [..._known]) if (!live.has(n) && !n._pixPpsEls?.root?.isConnected) sleepNode(n);
     if (!live.size && !_known.size) { clearInterval(_poll); _poll = 0; }
   }, 1500);
 }
@@ -68,22 +80,31 @@ function liveSetup(node, tries = 0) {
   const els = node._pixPpsEls;
   node._pixPpsFloorOff = installResizeFloor(els.root, () => WIDGET_MIN_H);
   node._pixPpsZoomOff = installZoomRepaint(node, null, () => requestDraw(node), "_pixPpsZoomRaf");
-  try {
-    node._pixPpsRo = new ResizeObserver(() => requestDraw(node));
-    node._pixPpsRo.observe(els.vp);
-  } catch (_e) { /* no ResizeObserver: every change still redraws */ }
+  if (!node._pixPpsRo) {
+    try {
+      // also the WAKE of a sleeping node (watchNodes): its face back on the page changes the view's size
+      node._pixPpsRo = new ResizeObserver(() => {
+        // placeBand: the renderer may have flipped while it slept (its flip hook was off)
+        if (!node._pixPpsLive && node._pixPpsEls && node.graph) { liveSetup(node); placeBand(node); renderFace(node); return; }
+        requestDraw(node);
+      });
+      node._pixPpsRo.observe(els.vp);
+    } catch (_e) { /* no ResizeObserver: every change still redraws */ }
+  }
   node._pixPpsRendererOff = onRendererChange(() => { placeBand(node); requestDraw(node); });
   node._pixPpsRestoreOff = onContextRestored(() => requestDraw(node));
   watchNodes();
   requestDraw(node);
 }
-function releaseLive(node) {
+function releaseLive(node, keepWake = false) {
   node._pixPpsFloorOff?.(); node._pixPpsFloorOff = null;
   node._pixPpsZoomOff?.(); node._pixPpsZoomOff = null;
   node._pixPpsRendererOff?.(); node._pixPpsRendererOff = null;
   node._pixPpsRestoreOff?.(); node._pixPpsRestoreOff = null;
-  try { node._pixPpsRo?.disconnect(); } catch (_e) { /* already gone */ }
-  node._pixPpsRo = null;
+  if (!keepWake) {
+    try { node._pixPpsRo?.disconnect(); } catch (_e) { /* already gone */ }
+    node._pixPpsRo = null;
+  }
   node._pixPpsLive = false;
 }
 
@@ -191,20 +212,6 @@ function linked(node, i) {
   return !!(o && Array.isArray(o.links) && o.links.length);
 }
 
-async function uploadPicture(blob, filename) {
-  const body = new FormData();
-  body.append("image", blob, filename);
-  body.append("type", "temp");
-  body.append("subfolder", CAPTURE_SUBFOLDER);
-  body.append("overwrite", "true");
-  const res = await api.fetchApi("/upload/image", { method: "POST", body });
-  if (res.status !== 200) throw new Error(`the upload answered ${res.status}`);
-  const data = await res.json();
-  // FLOYO: Floyo answers with the stored path ("temp/<subfolder>/<file>"); keep the file name.
-  const name = String(data?.name || filename).split("/").pop();
-  return `${data?.subfolder || CAPTURE_SUBFOLDER}/${name} [temp]`;
-}
-
 // Only what something downstream reads is sent, so nothing else can change this node's cache key.
 async function runState(node) {
   if (!node) return {};
@@ -229,9 +236,14 @@ async function runState(node) {
       got.prop_text = propText(sc, c);
       got.camera_text = cameraText(sc, st.cam, c.el);
       if (missing.length) {
-        const need = {}; for (const p of missing) need[p] = true;
-        const shot = await capture(sc, st, need);
-        for (const p of missing) got[p] = await uploadPicture(shot[p], `props_${key}${SUFFIX[p]}.png`);
+        // every wired pass is drawn, not only the missing ones: a server that renames a file needs them all again under
+        // one fresh key (run_picture_upload.mjs), and Python refuses pictures of one Run with different keys
+        const wired = PASSES.filter((p) => wants[p]);
+        const shot = await capture(sc, st, Object.fromEntries(wired.map((p) => [p, true])));
+        const sent = await uploadRunPictures(shot, missing, wired, got.fileKey || key,
+          (k, p) => `props_${k}${SUFFIX[p]}.png`, CAPTURE_SUBFOLDER);
+        if (sent.key !== got.fileKey) for (const p of PASSES) delete got[p];
+        Object.assign(got, sent.names, { fileKey: sent.key });
       }
       _uploaded.set(key, got);
       while (_uploaded.size > 64) _uploaded.delete(_uploaded.keys().next().value);

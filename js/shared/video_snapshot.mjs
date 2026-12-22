@@ -49,6 +49,72 @@ const NOOP = { wake() {}, dispose() {}, get showing() { return "video"; } };
 // (canvas_snapshot.mjs measured 29 ms at 5 Mpx).
 const MAX_PX = 4e6;
 
+// ── Is the BROWSER showing its own controls on this video? ─────────────────
+// Then a click on the live video is already the browser's own play / pause, and
+// a player that toggles too undoes it (2026-12-20: one click on a playing clip
+// left it playing). The players' click handlers return when this says yes.
+// `video.controls` alone is NOT enough: Chrome's video menu item "Show all
+// controls" sets an internal flag, never the attribute (html_media_element.cc
+// SetUserWantsControlsVisible), and fullscreen shows the controls too. Page code
+// cannot read that flag, but the same check (ShouldShowControls) is what makes a
+// <video> with no tabindex FOCUSABLE in Chrome (SupportsFocus), and focus() can
+// test that: it moves focus only onto a focusable element, so with the controls
+// off (the usual case) it does nothing at all. MEASURED with the REAL menu item,
+// all three players, both renderers: controls false, focusable true.
+// Firefox makes EVERY video focusable (measured, Firefox 159), so the focus test
+// is trusted only where a plain video is not focusable; elsewhere the attribute
+// decides (Firefox's own menu item sets it).
+let plainVideoFocusable = null;
+const restoreFocus = (prev) => {
+  if (prev && prev !== document.body && prev.isConnected && typeof prev.focus === "function") {
+    try { prev.focus({ preventScroll: true }); } catch (_e) { /* keep going */ }
+  } else {
+    document.activeElement?.blur?.();
+  }
+};
+// The test needs focus to WORK right now: while a video is fullscreen, Firefox
+// lets nothing outside it take focus (measured 2026-12-20), so a test run then
+// read "plain videos are not focusable", was remembered, and a click in
+// fullscreen did nothing at all. So a plain button must take focus first; if it
+// cannot, nothing is remembered and only the attribute decides (the old
+// behaviour). The test also runs once at load, before anything is fullscreen.
+function plainVideosFocusable() {
+  if (plainVideoFocusable !== null) return plainVideoFocusable;
+  if (!document.body) return true;
+  const prev = document.activeElement;
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:-9999px;top:0;width:4px;height:4px;opacity:0;pointer-events:none;";
+  const b = document.createElement("button");
+  const t = document.createElement("video");
+  t.muted = true;
+  box.append(b, t);
+  document.body.appendChild(box);
+  let canTest = false;
+  let res = false;
+  try { b.focus({ preventScroll: true }); canTest = document.activeElement === b; } catch (_e) { /* cannot test */ }
+  if (canTest) {
+    try { t.focus({ preventScroll: true }); } catch (_e) { /* not focusable */ }
+    res = document.activeElement === t;
+  }
+  box.remove();
+  if (canTest) restoreFocus(prev);
+  if (!canTest) return true;
+  plainVideoFocusable = res;
+  return res;
+}
+try { plainVideosFocusable(); } catch (_e) { /* tried again on the first click */ }
+export function browserShowsControls(video) {
+  if (!video) return false;
+  if (video.controls) return true;
+  if (video.hasAttribute("tabindex") || plainVideosFocusable()) return false;
+  const prev = document.activeElement;
+  if (prev === video) video.blur();
+  try { video.focus({ preventScroll: true }); } catch (_e) { return false; }
+  const shows = document.activeElement === video;
+  if (shows && prev !== video) restoreFocus(prev);
+  return shows;
+}
+
 // opts.fills: the caller vouches that the video is position:absolute and fills
 // its parent (inset 0, 100% size) through a CLASS. Needed when the video is
 // built before it is in the page, where its class styles cannot be read yet
@@ -114,10 +180,21 @@ export function attachVideoSnapshot(video, opts = {}) {
   // its frame). So a picture is made only while the video is on screen, and a
   // fresh one when it comes back into view.
   let onScreen = false;
+  // ⚠️ While the BROWSER shows its own controls (its video menu's "Show all
+  // controls", or the controls attribute), the live video stays: the picture
+  // covered the browser's bar 400 ms after a pause, so its seek bar and buttons
+  // could not be used on a paused clip (2026-12-20). Costs the GPU only while the
+  // user asked for those controls. Never probed while the user types in a field
+  // (the focus test would bounce focus out of it); the attribute still counts.
+  const typingElsewhere = () => {
+    const a = document.activeElement;
+    return !!a && a !== video && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  };
+  const browserBar = () => video.controls || (!typingElsewhere() && browserShowsControls(video));
   const ready = () =>
     !disposed && onScreen && video.isConnected && video.paused && !video.seeking
     && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0
-    && !inFullscreen() && !hiddenByPlayer();
+    && !inFullscreen() && !hiddenByPlayer() && !browserBar();
 
   // Belt and braces for the same trap: a frame the browser has not presented
   // yet draws as pure black, so an all-black frame is refused and retried a few
@@ -260,11 +337,23 @@ export function attachVideoSnapshot(video, opts = {}) {
   const onPress = (e) => {
     // button 2 = right; Ctrl+click is the context menu on a Mac
     if (e.button !== 2 && !(e.button === 0 && e.ctrlKey)) return;
-    if (showing !== "image") return;
-    live();
+    if (showing === "image") live();
+    // A paused live video (the browser's controls were on): its menu may turn them
+    // OFF (Chrome sets no attribute), so try for a picture again after it.
+    else if (!video.paused) return;
     resettleLater();
   };
   box?.addEventListener?.("pointerdown", onPress, true);
+
+  // ...and the browser must be LET show that menu. In Nodes 2.0 (frontend 1.61)
+  // the node (LGraphNode.vue handleContextMenu) and the widget around our element
+  // (processedWidgetRenderModel.ts widgetContextMenu) answer a right-click with
+  // preventDefault and ComfyUI's own node menu. Both listen ABOVE the video, so
+  // stopping the event on the video itself leaves the browser its video menu (the
+  // user's pick, 2026-12-20). Only the video: the rest of the node keeps ComfyUI's
+  // menu. Classic already showed the video menu. Same rule as installNativeTextMenu.
+  const onVideoMenu = (e) => e.stopPropagation();
+  video.addEventListener("contextmenu", onVideoMenu);
 
   // A video that is already loaded and paused when we attach.
   if (video.readyState >= 2 && video.paused) settle();
@@ -285,6 +374,7 @@ export function attachVideoSnapshot(video, opts = {}) {
       video.removeEventListener("fullscreenchange", onFullscreen);
       video.removeEventListener("webkitfullscreenchange", onFullscreen);
       box?.removeEventListener?.("pointerdown", onPress, true);
+      video.removeEventListener("contextmenu", onVideoMenu);
       if (pressMove) window.removeEventListener("pointermove", pressMove, true);
       pressMove = null;
       try { mo?.disconnect(); } catch (_e) { /* ignore */ }

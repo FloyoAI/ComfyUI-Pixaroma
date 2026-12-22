@@ -13,8 +13,8 @@
   </p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
-    <a href="https://www.youtube.com/@pixaroma"><img src="https://img.shields.io/badge/YouTube-126K%20subscribers-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube subscribers"></a>
-    <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.8K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
+    <a href="https://www.youtube.com/@pixaroma"><img src="https://img.shields.io/badge/YouTube-127K%20subscribers-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube subscribers"></a>
+    <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.6K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
   </p>
 </div>
 
@@ -96,6 +96,7 @@ The groups are in order of how much they are used in real workflows, and inside 
 | [Save&nbsp;Video&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/save-video/) | Saves an mp4 to any folder with your own file name, and plays it on the&nbsp;node. |
 | [Reference&nbsp;Images&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/reference-images/) | Up to 12 reference pictures, each with a job, and a prompt that names them the way your model&nbsp;expects. |
 | [Video&nbsp;Tools&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/video-tools/) | Joins, trims, loops and fades up to 8 video clips with their sound, and can put one song under&nbsp;them. |
+| [Palette&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/palette/) | Finds the main colors of a picture with hex codes and names, changes single colors, or moves a picture to your brand&nbsp;colors. |
 | [Seamless&nbsp;Tile&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/seamless-tile/) | Makes Krea 2, Z-Image, FLUX.2 Klein, FLUX 3 Klein, SDXL or SD 1.5 draw patterns and textures that repeat with no edge, every&nbsp;time. |
 | [Seamless&nbsp;Preview&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/seamless-preview/) | Shows a picture repeated (2x2, offset, half-drop) and checks that its edges really&nbsp;join. |
 | [Seamless&nbsp;Material&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/seamless-material/) | Turns a seamless tile into a 3D material for Blender (color, roughness, normal, height, AO), every map seamless,&nbsp;no&nbsp;model. |
@@ -107,6 +108,8 @@ The groups are in order of how much they are used in real workflows, and inside 
 | Node | What it&nbsp;does |
 |---|---|
 | [Prompt&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/prompt/) | A prompt box with saved shortcuts (`@tags`), random picks and&nbsp;lists. |
+| [Prompt&nbsp;Presets&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/prompt-presets/) | Over 1200 ready prompts (art styles, photo looks, edit prompts), each with a picture. Pick one, type your subject, or mix two&nbsp;styles. |
+| [Subject&nbsp;and&nbsp;Background&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/subject-and-background/) | Two text boxes that feed several Prompt Presets nodes, so you see the same scene in different&nbsp;styles. |
 | [Show&nbsp;Text&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/show-text/) | Shows any text or value going through a wire, in a box you can copy&nbsp;from. |
 | [Text&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/text/) | A big text box with one text output. Type once, wire it into many&nbsp;nodes. |
 | [Text&nbsp;Join&nbsp;Two,&nbsp;Three&nbsp;and&nbsp;Four&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/text-join-two/) | Joins two, three or four pieces of text into one. Type or wire each&nbsp;one. |
@@ -240,6 +243,7 @@ The groups are in order of how much they are used in real workflows, and inside 
 | Standard | `birefnet.safetensors` (424&nbsp;MB) | 4 to 6&nbsp;GB | Objects, products, logos. Fast.&nbsp;[Download](https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal) |
 | High&nbsp;Resolution | `birefnet-hr.safetensors` (444&nbsp;MB) | 8&nbsp;GB+ | Big images with fine edges.&nbsp;[Download](https://huggingface.co/ZhengPeng7/BiRefNet_HR) |
 | Matting | `birefnet-matting.safetensors` (444&nbsp;MB) | 8&nbsp;GB+ | Hair, fur, lace, soft fabric.&nbsp;[Download](https://huggingface.co/ZhengPeng7/BiRefNet_HR-matting) |
+| BiRefNet&nbsp;v2 | `birefnet_v2_dis5k_bf16.safetensors` (596&nbsp;MB) | 2 to 4&nbsp;GB | Fine detail: hair strands, wires, mesh. Needs ComfyUI 0.48 or&nbsp;newer.&nbsp;[Download](https://huggingface.co/Comfy-Org/BiRefNet-v2/tree/main/background_removal) |
 
 **Rename the HR and Matting files after you download them.** They arrive as `model.safetensors`; rename them exactly as in the table, because the name tells Pixaroma which size to work at. [FAQ: which model](https://workflows.pixaroma.com/help/faq/#q-bg-models) · [FAQ: HR or Matting not&nbsp;working](https://workflows.pixaroma.com/help/faq/#q-bg-rename)
 
@@ -256,6 +260,56 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 ---
 
 ## 🛠 Changelog
+
+### **December 21, 2026 · v1.4.287**
+- **Monitor:** the VRAM number now counts other programs that use the card on Windows, not only ComfyUI (NVIDIA).
+- **Show Text and other nodes that show a result:** the box no longer stays empty when a Run is answered from the cache.
+- **Sizes and Resolution:** the batch row stays in place while you zoom or move; Custom Ratio fits its node in Nodes 2.0.
+- **Monitor, Run Timer, Info, Label:** no more grey bands or pack name around them in Nodes 2.0.
+- **Props and Load 3D:** a Run no longer stops with "picture was not found" on hosted ComfyUI services.
+
+### **December 20, 2026 · v1.4.284-v1.4.286**
+- **Palette:** no more freeze on Windows with a newer numpy; a change marked "not in this list" no longer recolors other colors.
+- **Show Text:** a new text no longer makes the next Run redo the nodes after it.
+- **Prompt Presets:** the preview follows your typing in Random and All, a clearer All label, and search shows each style once.
+- **Prompt Presets styles:** your typed Background now fills the picture on 3 more styles, and 4 more styles are marked as working with Flux 2 Klein Edit.
+- **Video players:** a right-click on a video shows the browser's video menu in Nodes 2.0 again, and with its controls on, one click plays or pauses once, also in fullscreen.
+
+### **December 19, 2026 · v1.4.283**
+- **Prompt Presets (new):** 1239 ready prompts in 19 categories; mix two styles or save your own.
+- **Subject and Background (new):** one subject for several Prompt Presets nodes.
+- **Palette (new):** a picture's main colors and hex codes; change colors or match your brand.
+- **AI Prompt:** presets that add scene details to a style or blend two styles.
+- **Save Mp4 and Load Video:** a whole video saves in seconds; Load Video has a video output.
+- **Fixes:** 3D views after a tab switch, BiRefNet v2, First Last Frame crops, Seamless Tile on Z-Image, Classic heights, Cable Management.
+
+### **December 16, 2026 · v1.4.282**
+- **XY Plot and Text:** XY Plot can now pick the prompt of Text Pixaroma, and picking the same setting again on a saved axis keeps its values.
+- **Load Image:** in Nodes 2.0 the INPUT and OUTPUT size cards sit beside the output dots, like in Classic.
+- **Load Image Mini:** in Nodes 2.0 a tall Mini has no empty band under the picture.
+- **All Pixaroma nodes:** in Nodes 2.0, holding Space and dragging over a node pans the canvas again, and the App builder can select their inputs.
+
+### **December 15, 2026 · v1.4.280-v1.4.281**
+- **Inpaint Crop:** a Target above 2048 is no longer cut down to 2048 in keep shape and free mode, and the Target now goes up to 16384.
+- **Load Image, Load Image Mini and Prompt Reader:** in Nodes 2.0 on the newer ComfyUI frontend (1.61), the big empty space under the node is gone.
+
+### **December 13, 2026 · v1.4.277-v1.4.279**
+- **Group Switch:** a resized node now opens at the size you saved, with no empty space under its rows, in Nodes 2.0 and in Classic.
+- **Image Resize, Longest Side, Load Image, Load Image Mini and Outpaint:** in Nodes 2.0 they show the real size of big pictures again.
+- **Image Crop, Text Overlay, Inpaint Crop, Layout Boxes, Sketch, Image Composer and AudioReact:** in Nodes 2.0 they open the real picture, not a small preview copy.
+- **Image Resize:** the size card no longer shows the last Run's size after you rewire or unplug the picture.
+- **Switch and Mute Switch:** in Nodes 2.0 on the newest ComfyUI, wires with many inputs end on their own dot again (they drifted up a little more on each row).
+- **Control Panel and Dropdown:** in Nodes 2.0, each output wire starts from its own row's dot again; the rows are tighter and the Dropdown's picker sits under them.
+- **Outpaint Stitch:** in Nodes 2.0, the Feather and Color Match wires end on their own dots again.
+
+### **December 12, 2026 · v1.4.276**
+- **Group Switch:** in Nodes 2.0 the node fits its rows again on newer ComfyUI, with no empty space under them, and keeps a shorter height when you flip a switch or press All off.
+
+### **December 11, 2026 · v1.4.273-v1.4.275**
+- **Inpaint Stitch:** an edit that touches the picture's own border no longer fades into the old picture there. Colour match works as before.
+- **Image Uncrop:** the same fix for feather, and a feather bigger than the crop no longer makes the whole pasted area see-through.
+- **Note and Info:** numbered and bullet lists show their numbers and bullets again, on the node, in the editor and in the reading window.
+- **Save Image and Save Video:** the + Seed button now works when the Seed node was renamed, and "Will save as" shows the real seed before the first Run, not 0.
 
 ### **December 7, 2026 · v1.4.271-v1.4.272**
 - **Remove Background:** works again on the newest ComfyUI, which changed its background removal code. Older ComfyUI works as before.
