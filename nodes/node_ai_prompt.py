@@ -181,16 +181,11 @@ def repeat_generation(owner):
     return seen
 
 
+# FLOYO: the models come from Floyo's own list, so the message names two of them instead of a folder and downloads.
 _NEEDED = (
-    "  Put a language model in your ComfyUI/models/text_encoders folder and\n"
-    "  pick it from the gear on the node. For anything that has to SEE a\n"
-    "  picture it must be a VISION model (a Qwen3-VL build). The one the\n"
-    "  Pixaroma formulas were measured against is\n"
-    "  qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors (10 GB, 12 GB+ cards):\n"
-    "  https://huggingface.co/DreamFast/Qwen3-VL-8B-Heretic-1.3.0/tree/main/comfyui\n"
-    "  (take it from that comfyui folder, NOT the repo root)\n"
-    "  For an 8 GB card use the 4B instead:\n"
-    "  https://huggingface.co/DreamFast/Qwen3-VL-4b-Heretic-ComfyUI/tree/main"
+    "  Pick a language model from the gear on the node. For anything that has to\n"
+    "  SEE a picture it must be a VISION model, for example\n"
+    "  qwen3vl_8b_int8_convrot.safetensors or qwen3vl_4b_fp8_scaled.safetensors."
 )
 
 
@@ -230,18 +225,8 @@ def _load_clip(name, clip_type, label="AI Prompt", needed=None):
         if cached is not None:
             return cached
     if listed is None:
-        have = _available()
-        raise RuntimeError(
-            "[Pixaroma] %s: the model \"%s\" is not in your "
-            "text_encoders folder.\n%s\n%s"
-            % (
-                label,
-                name,
-                ("  Files you do have: " + ", ".join(have[:8]) +
-                 ("..." if len(have) > 8 else "")) if have
-                else "  That folder is empty.",
-                needed,
-            )
+        raise RuntimeError(  # FLOYO: without the names of the files on this worker
+            "[Pixaroma] %s: the model \"%s\" is not available.\n%s" % (label, name, needed)
         )
 
     # Guarded even though the membership check above passed: the two can
@@ -252,8 +237,8 @@ def _load_clip(name, clip_type, label="AI Prompt", needed=None):
         path = folder_paths.get_full_path_or_raise("text_encoders", name)
     except Exception as e:
         raise RuntimeError(
-            "[Pixaroma] %s: the model \"%s\" could not be found on disk, "
-            "even though it is listed in your text_encoders folder.\n%s"
+            "[Pixaroma] %s: the model \"%s\" is in the list, but its file "
+            "was not found. Please run again.\n%s"
             % (label, name, needed)
         ) from e
     clip_type_enum = getattr(
@@ -619,7 +604,7 @@ class PixaromaAIPrompt:
                 raise
             raise RuntimeError(
                 "[Pixaroma] AI Prompt: \"%s\" is not a language model - it cannot "
-                "write text. Pick a Qwen3-VL build instead.\n%s"
+                "write text.\n%s"
                 % (st["model"] if own_clip else "the model on the clip wire", _NEEDED)
             ) from e
 

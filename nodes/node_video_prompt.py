@@ -95,18 +95,10 @@ def _release_clip(clip=None):
         pass
 
 
-_NEEDED = (
-    "  This node needs a VISION language model (a Qwen3-VL build) in your\n"
-    "  ComfyUI/models/text_encoders folder, because it has to SEE the picture.\n"
-    "  The one these formulas were written and measured against is\n"
-    "  qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors (10 GB, for 12 GB+ cards):\n"
-    "  https://huggingface.co/DreamFast/Qwen3-VL-8B-Heretic-1.3.0/tree/main/comfyui\n"
-    "  (take it from that comfyui folder, NOT the repo root - the root holds the\n"
-    "  raw model, which ComfyUI cannot load as a text encoder)\n"
-    "  For an 8 GB card use the 4B instead:\n"
-    "  https://huggingface.co/DreamFast/Qwen3-VL-4b-Heretic-ComfyUI/tree/main\n"
-    "  Pick it afterwards from the gear on the node, or leave it and the node\n"
-    "  will find it by itself."
+_NEEDED = (  # FLOYO: names models Floyo has, see node_ai_prompt.py
+    "  This node has to SEE the picture, so it needs a VISION language model.\n"
+    "  Pick one from the gear on the node, for example\n"
+    "  qwen3vl_8b_int8_convrot.safetensors or qwen3vl_4b_fp8_scaled.safetensors."
 )
 
 
@@ -125,12 +117,11 @@ def _resolve_model(wanted: str):
     if chosen is None:
         if available:
             raise RuntimeError(
-                "[Pixaroma] Video Prompt: none of the files in your "
-                "text_encoders folder look like a vision language model.\n"
+                "[Pixaroma] Video Prompt: no vision language model is available.\n"
                 + _NEEDED
             )
         raise RuntimeError(
-            "[Pixaroma] Video Prompt: your text_encoders folder is empty.\n"
+            "[Pixaroma] Video Prompt: no language model is available.\n"
             + _NEEDED
         )
     if auto:
@@ -149,8 +140,7 @@ def _load_clip(name: str, clip_type: str):
         path = folder_paths.get_full_path_or_raise("text_encoders", name)
     except Exception:
         raise RuntimeError(
-            "[Pixaroma] Video Prompt: the text encoder \"%s\" was not found "
-            "in your text_encoders folder.\n" % name + _NEEDED
+            "[Pixaroma] Video Prompt: the model \"%s\" is not available.\n" % name + _NEEDED
         )
     # Same getattr-with-fallback CLIPLoader itself uses, so an unknown type name
     # degrades instead of raising. The type is largely inert for these models -

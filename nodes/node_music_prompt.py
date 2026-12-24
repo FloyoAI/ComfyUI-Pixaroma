@@ -42,12 +42,10 @@ from ._music_prompt_helpers import (
 # documented fixes on the sibling and a second copy would drift.
 from .node_ai_prompt import _CLIP_CACHE, _load_clip, _release_clip, forget_with, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
 
-_NEEDED = (
-    "  Put a language model in your ComfyUI/models/text_encoders folder and\n"
-    "  pick it from the gear on the node. This node only reads and writes\n"
-    "  words, so it does NOT need a vision model. The one both formulas were\n"
-    "  measured on is qwen3.5_4b_int8_convrot.safetensors:\n"
-    "  https://huggingface.co/Comfy-Org/Qwen3.5-4B_ComfyUI/tree/main"
+_NEEDED = (  # FLOYO: names a model Floyo has, see node_ai_prompt.py
+    "  Pick a language model from the gear on the node, for example\n"
+    "  qwen3.5_9b_int8_convrot.safetensors. This node only reads and writes\n"
+    "  words, so it does NOT need a vision model."
 )
 
 
@@ -55,6 +53,7 @@ class PixaromaMusicPrompt:
     # Generations completed in the CURRENT execution. On the class as well as in
     # run(), so _ask can never raise AttributeError if it is ever reached first.
     _passes = 0
+    _picked = ""  # FLOYO: the model picked on the node, for the error message
 
     DESCRIPTION = (
         "Turns one idea into the two pieces of writing a music model needs: a caption "
@@ -181,7 +180,7 @@ class PixaromaMusicPrompt:
                 raise
             raise RuntimeError(
                 "[Pixaroma] Music Prompt: \"%s\" is not a language model - it "
-                "cannot write text.\n%s" % (model_name or "the wired model", _NEEDED)
+                "cannot write text.\n%s" % (self._picked or "the model on the clip wire", _NEEDED)
             ) from e
 
         raw = clip.decode(generated_ids)
@@ -244,6 +243,7 @@ class PixaromaMusicPrompt:
             getattr(getattr(clip, "tokenizer", None), "clip_name", "")
             or (st["model"] if own_clip else "")
         )
+        self._picked = st["model"] if own_clip else ""
 
         # CAPTION FIRST, and the lyrics then see it. Measured: the caption alone
         # loses the subject (a song "about love" whose lyrics never say love,
