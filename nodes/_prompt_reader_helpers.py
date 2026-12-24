@@ -11,6 +11,7 @@ Used by both the Python node (run-time output) and the server route
 import json
 import os
 import re
+import threading
 from typing import Optional
 
 from PIL import Image
@@ -277,6 +278,31 @@ _MAX_WALK_DEPTH = 24
 # at yet another image. Five levels is plenty for realistic histories and
 # bounds the work cleanly.
 _MAX_CHASE_DEPTH = 5
+# The files being read right now, on this thread. Kept here and not handed from walk to walk: a text rebuilt by a node's
+# own code (_rebuilt_text) starts a walk of its own, and a picture whose Prompt Reader names a file like itself
+# (ComfyUI_00001_.png made from an older ComfyUI_00001_.png) then read files for ever, on ComfyUI's own thread.
+_chasing = threading.local()
+
+
+def _positive_from_file(path: str, chunks: dict):
+    """The positive prompt of a saved picture as (text, source), or (None, None). The node itself and the chase both
+    read a file through here, so a prompt rebuilt from the graph is the text the node really gave."""
+    reading = getattr(_chasing, "files", ())
+    if path in reading or len(reading) > _MAX_CHASE_DEPTH:
+        return None, None
+    if "prompt" in chunks:
+        _chasing.files = reading + (path,)
+        try:
+            positive = extract_positive_from_comfy_prompt(chunks["prompt"])
+        finally:
+            _chasing.files = reading
+        if positive:
+            return positive, "comfyui"
+    if "parameters" in chunks:
+        positive = extract_positive_from_a1111(chunks["parameters"])
+        if positive:
+            return positive, "a1111"
+    return None, None
 
 
 def _decode_user_comment(raw) -> str:
@@ -402,7 +428,7 @@ def _pr_filename_is_wired(node: dict) -> bool:
     return isinstance(fn, str) and bool(fn.strip())
 
 
-def _chase_pixaroma_prompt_reader(node: dict, chase_depth: int) -> Optional[str]:
+def _chase_pixaroma_prompt_reader(node: dict) -> Optional[str]:
     """When the walker hits a PixaromaPromptReader node, the embedded workflow
     only records `inputs.image = "<filename>"` - the actual prompt text was a
     runtime output, never saved into the prompt JSON. To recover it, resolve
@@ -411,7 +437,7 @@ def _chase_pixaroma_prompt_reader(node: dict, chase_depth: int) -> Optional[str]
     Returns None when the source file is missing (e.g. the user deleted it),
     when folder_paths isn't available, or when the chase cap is reached.
     """
-    if chase_depth >= _MAX_CHASE_DEPTH or _folder_paths is None:
+    if _folder_paths is None or getattr(_chasing, "off", False):   # FLOYO: read_prompt_from_chunks(chase=False)
         return None
     inputs = node.get("inputs") or {}
     image_name = inputs.get("image")
@@ -423,18 +449,7 @@ def _chase_pixaroma_prompt_reader(node: dict, chase_depth: int) -> Optional[str]
         return None
     if not image_path or not os.path.isfile(image_path):
         return None
-    chunks = read_png_text_chunks(image_path)
-    if "prompt" in chunks:
-        positive = extract_positive_from_comfy_prompt(
-            chunks["prompt"], _chase_depth=chase_depth + 1,
-        )
-        if positive:
-            return positive
-    if "parameters" in chunks:
-        positive = extract_positive_from_a1111(chunks["parameters"])
-        if positive:
-            return positive
-    return None
+    return _positive_from_file(image_path, read_png_text_chunks(image_path))[0]
 
 
 def _pix_switch_active_link(inputs: dict):
@@ -798,6 +813,33 @@ def _pix_prompt_join(mine, other, order: str, sep: str, keep_edges=False) -> Opt
     return out if keep_edges else out.strip()
 
 
+# See _walk_for_text.
+_REBUILT_TEXT_WALK_ON = frozenset({
+    "PixaromaPrompt", "PixaromaTextJoinTwo", "PixaromaTextJoinThree", "PixaromaTextJoinFour", "PixaromaFindReplace",
+})
+_REBUILT_TEXT_CLASSES = _REBUILT_TEXT_WALK_ON | {
+    "PixaromaPromptPresets", "PixaromaPromptEach", "PixaromaSubjectBackground",
+}
+
+
+def _rebuilt_text(nodes, node_id, node, slot, best_effort) -> Optional[str]:
+    """The text a node of ours sent, from its own code; `best_effort` = also when a piece is another pack's. Both
+    modules are imported on first use: the walker imports this one back."""
+    try:
+        if __package__:
+            from . import _civitai_graph_walk as civ
+            from . import _readable_text as rt
+        else:
+            import _civitai_graph_walk as civ
+            import _readable_text as rt
+        text = rt.exact_text(nodes, node_id, slot or 0)
+        if text is None and best_effort:
+            text = civ._pix_source_text(nodes, node, slot, 0, node_id)
+    except Exception:
+        return None
+    return (text.strip() or None) if isinstance(text, str) else None
+
+
 _sketch_mod = None
 
 
@@ -940,7 +982,6 @@ def _walk_for_text(
     captured: list,
     visited: set,
     depth: int = 0,
-    chase_depth: int = 0,
     origin_slot: Optional[int] = None,
 ) -> None:
     """DFS from `node_id` collecting string text-widget values.
@@ -976,7 +1017,7 @@ def _walk_for_text(
         # same rule _civitai_graph_walk already follows (prompt-reader.md #23).
         if _pr_filename_is_wired(node):
             return
-        chased = _chase_pixaroma_prompt_reader(node, chase_depth)
+        chased = _chase_pixaroma_prompt_reader(node)
         if chased:
             captured.append(chased)
         return
@@ -1031,7 +1072,7 @@ def _walk_for_text(
         link = _pix_switch_active_link(inputs)
         if link is not None:
             _walk_for_text(
-                link[0], nodes, captured, visited, depth + 1, chase_depth,
+                link[0], nodes, captured, visited, depth + 1,
                 origin_slot=link[1] if len(link) >= 2 else None,
             )
         return
@@ -1039,7 +1080,7 @@ def _walk_for_text(
         link = _rgthree_any_switch_active_link(inputs)
         if link is not None:
             _walk_for_text(
-                link[0], nodes, captured, visited, depth + 1, chase_depth,
+                link[0], nodes, captured, visited, depth + 1,
                 origin_slot=link[1] if len(link) >= 2 else None,
             )
         return
@@ -1053,7 +1094,7 @@ def _walk_for_text(
             link = _pix_switch_source_active_link(inputs, origin_slot + 1)
             if link is not None:
                 _walk_for_text(
-                    link[0], nodes, captured, visited, depth + 1, chase_depth,
+                    link[0], nodes, captured, visited, depth + 1,
                     origin_slot=link[1] if len(link) >= 2 else None,
                 )
         return
@@ -1109,6 +1150,25 @@ def _walk_for_text(
             captured.append(text)
         return
 
+    # Show Text hands its `source` on unchanged.
+    if cls == "PixaromaShowText":
+        link = inputs.get("source")
+        if isinstance(link, list) and len(link) >= 1:
+            _walk_for_text(link[0], nodes, captured, visited, depth + 1,
+                           origin_slot=link[1] if len(link) >= 2 else None)
+        return
+
+    # The nodes whose text can be rebuilt with their own code: the exact text, one copy of the rules. When a piece of it
+    # is not known exactly (a node from another pack), Prompt, a Join and Find and Replace go on to the walk below,
+    # which shows the pieces it can read, as before; the others keep nothing that walk could read, so they give the
+    # best the Civitai walker finds.
+    if cls in _REBUILT_TEXT_CLASSES:
+        text = _rebuilt_text(nodes, sid, node, origin_slot, cls not in _REBUILT_TEXT_WALK_ON)
+        if text:
+            captured.append(text)
+        if text or cls not in _REBUILT_TEXT_WALK_ON:
+            return
+
     # Prompt Pixaroma: the typed prompt (with @tags already expanded) lives in
     # the hidden PromptState; an OPTIONAL wired text_in is JOINED with it. Read
     # PromptState, resolve text_in via a sub-walk, and combine exactly like the
@@ -1122,7 +1182,7 @@ def _walk_for_text(
         if isinstance(ti, list) and len(ti) >= 1:
             sub: list = []
             _walk_for_text(
-                ti[0], nodes, sub, visited, depth + 1, chase_depth,
+                ti[0], nodes, sub, visited, depth + 1,
                 origin_slot=ti[1] if len(ti) >= 2 else None,
             )
             other = sep.join(s for s in sub if s)
@@ -1174,7 +1234,7 @@ def _walk_for_text(
             link = inputs.get("text")
             if isinstance(link, list) and len(link) >= 1:
                 sub = []
-                _walk_for_text(link[0], nodes, sub, visited, depth + 1, chase_depth,
+                _walk_for_text(link[0], nodes, sub, visited, depth + 1,
                                origin_slot=link[1] if len(link) >= 2 else None)
                 wired = " ".join(sub)
             elif isinstance(link, str):
@@ -1196,19 +1256,19 @@ def _walk_for_text(
                     captured.append(s)
             elif isinstance(v, list) and len(v) >= 1:
                 _walk_for_text(
-                    v[0], nodes, captured, visited, depth + 1, chase_depth,
+                    v[0], nodes, captured, visited, depth + 1,
                     origin_slot=v[1] if len(v) >= 2 else None,
                 )
         elif key in _COND_LINK_KEYS:
             if isinstance(v, list) and len(v) >= 1:
                 _walk_for_text(
-                    v[0], nodes, captured, visited, depth + 1, chase_depth,
+                    v[0], nodes, captured, visited, depth + 1,
                     origin_slot=v[1] if len(v) >= 2 else None,
                 )
 
 
 def extract_positive_from_comfy_prompt(
-    prompt_json: str, _chase_depth: int = 0,
+    prompt_json: str,
 ) -> Optional[str]:
     """Parse the ComfyUI 'prompt' PNG chunk and return the positive prompt.
 
@@ -1217,9 +1277,6 @@ def extract_positive_from_comfy_prompt(
     string text-widget value reached. De-duplicate while preserving order
     and join with paragraph separators when multiple distinct texts are
     found (e.g. SDXL CLIPTextEncodeSDXL with text_g + text_l).
-
-    `_chase_depth` is internal - used when the walker follows a PromptReader
-    node into its source image's metadata.
 
     Returns None when no sampler exists OR no text is reached - the caller
     then tries the A1111 fallback.
@@ -1249,9 +1306,17 @@ def extract_positive_from_comfy_prompt(
         if not isinstance(node, dict):
             continue
         pos = (node.get("inputs") or {}).get("positive")
+        if pos is None:
+            # SamplerCustomAdvanced (the Flux / FLUX 3 templates) has no positive of its own: it sits on the guider,
+            # as `positive` (CFGGuider) or `conditioning` (BasicGuider).
+            guider = (node.get("inputs") or {}).get("guider")
+            gnode = nodes.get(str(guider[0])) if isinstance(guider, list) and guider else None
+            ginputs = gnode.get("inputs") if isinstance(gnode, dict) else None
+            if isinstance(ginputs, dict):
+                pos = ginputs.get("positive", ginputs.get("conditioning"))
         if isinstance(pos, list) and len(pos) >= 1:
             _walk_for_text(
-                pos[0], nodes, captured, visited, 0, _chase_depth,
+                pos[0], nodes, captured, visited, 0,
                 origin_slot=pos[1] if len(pos) >= 2 else None,
             )
         elif isinstance(pos, str) and pos.strip():
@@ -1313,10 +1378,10 @@ def read_prompt_from_image(file_path: str) -> dict:
       { "found": True,  "text": "<prompt>", "source": "comfyui" | "a1111" }
       { "found": False, "message": "..." }
     """
-    return read_prompt_from_chunks(read_png_text_chunks(file_path))
+    return read_prompt_from_chunks(read_png_text_chunks(file_path), file_path=file_path)
 
 
-def read_prompt_from_chunks(chunks, chase: bool = True) -> dict:
+def read_prompt_from_chunks(chunks, chase: bool = True, file_path: str = "") -> dict:
     """read_prompt_from_image's decision, from text chunks read elsewhere.
 
     FLOYO: the browser reads the picture's metadata itself (Floyo keeps
@@ -1332,17 +1397,13 @@ def read_prompt_from_chunks(chunks, chase: bool = True) -> dict:
             "message": "No prompt metadata found in this image.",
         }
 
-    if "prompt" in chunks:
-        positive = extract_positive_from_comfy_prompt(
-            chunks["prompt"], _chase_depth=0 if chase else _MAX_CHASE_DEPTH,
-        )
-        if positive:
-            return {"found": True, "text": positive, "source": "comfyui"}
-
-    if "parameters" in chunks:
-        positive = extract_positive_from_a1111(chunks["parameters"])
-        if positive:
-            return {"found": True, "text": positive, "source": "a1111"}
+    _chasing.off = not chase
+    try:
+        positive, source = _positive_from_file(file_path, chunks)
+    finally:
+        _chasing.off = False
+    if positive:
+        return {"found": True, "text": positive, "source": source}
 
     # If the workflow contains a Pixaroma Prompt Reader and we still got
     # nothing, the failure mode is almost always "the original source image
