@@ -4301,7 +4301,7 @@ def _vp_no_store():
     return {"Cache-Control": "no-store"}
 
 
-# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/video_prompt/formulas")
+@PromptServer.instance.routes.get("/pixaroma/api/video_prompt/formulas")
 async def api_video_prompt_formulas(request):
     """Everything the settings panel needs, in one request.
 
@@ -4324,15 +4324,8 @@ async def api_video_prompt_formulas(request):
             out["modes"][mode] = {
                 "formula": "", "chars": 0, "edited": False, "durations": [],
             }
-    try:
-        out["models"] = list(folder_paths.get_filename_list("text_encoders"))
-        out["sizes"] = _text_encoder_sizes(out["models"])
-    except Exception:
-        # A scan failure is not an empty folder - saying [] would make the panel
-        # claim the user has no text encoders at all.
-        out["models"] = []
-        out["sizes"] = {}
-        out["models_error"] = True
+    # FLOYO: the panel takes the models from ComfyUI's own Load CLIP list (floyoModelList in js/shared/floyo.mjs),
+    # which holds what this team may use.
     return web.json_response(out, headers=_vp_no_store())
 
 
@@ -4446,7 +4439,7 @@ def _text_encoder_sizes(names):
     return out
 
 
-# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/models")
+# FLOYO-DISABLED (the panel uses ComfyUI's own Load CLIP list): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/models")
 async def api_ai_prompt_models(request):
     """The text encoders on disk, for the node's model picker.
 
@@ -4471,7 +4464,7 @@ async def api_ai_prompt_models(request):
         )
 
 
-# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/presets")
+@PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/presets")
 async def api_ai_prompt_presets(request):
     """The shipped presets and the user's own, re-read every time.
 
@@ -4488,8 +4481,9 @@ async def api_ai_prompt_presets(request):
         return web.json_response(
             {
                 "shipped": _aip.load_shipped(),
-                "user": _aip.load_user(),
-                "userError": not _aip.user_readable(),
+                # FLOYO: many teams share this server, so nobody's own presets are kept or read here.
+                "user": [],
+                "userError": False,
             },
             headers=_vp_no_store(),
         )
@@ -4840,18 +4834,16 @@ async def api_save_text_write(request):
 #
 # The shipped set is GENERATED from the formulas module at request time, so
 # there is no second copy of the wording anywhere to drift.
-# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/music_prompt/presets")
+@PromptServer.instance.routes.get("/pixaroma/api/music_prompt/presets")
 async def api_music_prompt_presets(request):
     try:
         from .nodes import _music_prompt_presets as mps
         return web.json_response(
             {
                 "shipped": mps.shipped(),
-                "user": mps.load_user(),
-                # The file exists and could not be understood. An empty library
-                # and an unreadable one must NEVER look the same: in the second
-                # case the user still HAS sets, and saving would destroy them.
-                "userError": not mps.user_readable(),
+                # FLOYO: many teams share this server, so nobody's own sets are kept or read here.
+                "user": [],
+                "userError": False,
             },
             headers=_vp_no_store(),
         )

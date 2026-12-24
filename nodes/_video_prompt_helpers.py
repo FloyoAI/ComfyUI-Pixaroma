@@ -47,7 +47,8 @@ MODE_LABELS = {
 _PACK_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SHIPPED_DIR = os.path.join(_PACK_DIR, "assets", "video_prompt_formulas")
 
-_DEFAULT_MODEL = "qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors"
+# FLOYO: the 8B build Floyo has. Keep equal to DEFAULT_STATE.model in js/video_prompt/core.mjs.
+_DEFAULT_MODEL = "qwen3vl_8b_fp8_scaled.safetensors"
 
 # Mirrors the TextGenerate widget values in the three tested workflows. Changing
 # any of these changes every prompt the pack produces, so they are named here

@@ -40,7 +40,7 @@ from ._music_prompt_helpers import (
 # The SHARED loader and the SHARED one-entry cache. Importing rather than
 # copying is the one architectural rule of this node: these took twenty-odd
 # documented fixes on the sibling and a second copy would drift.
-from .node_ai_prompt import _load_clip, _release_clip, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
+from .node_ai_prompt import _CLIP_CACHE, _load_clip, _release_clip, forget_with, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
 
 _NEEDED = (
     "  Put a language model in your ComfyUI/models/text_encoders folder and\n"
@@ -237,6 +237,7 @@ class PixaromaMusicPrompt:
             clip = _load_clip(
                 st["model"], st["clip_type"], label="Music Prompt", needed=_NEEDED
             )
+            forget_with(self, _CLIP_CACHE)  # FLOYO
             own_clip = True
 
         model_name = (

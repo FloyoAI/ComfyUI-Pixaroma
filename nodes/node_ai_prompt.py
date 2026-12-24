@@ -17,6 +17,7 @@ it is why there is no auto-picked substitute model here (Video Prompt has one
 because it cannot function without a vision model; this one can).
 """
 import time
+import weakref
 
 import comfy.model_management
 import comfy.sd
@@ -53,6 +54,14 @@ from ._ai_prompt_helpers import (
 # trade on a 12 GB card; if mixed-model chains turn out to thrash in practice,
 # this dict is the one line to widen.
 _CLIP_CACHE = {}
+
+
+def forget_with(node, cache):
+    """FLOYO: a worker serves many teams, and between them ComfyUI drops its cached nodes to free memory. A module's
+    dict outlives that, so its last model (10 GB and more) stayed in memory for everybody after. Now it goes with the
+    node that used it. Shared with Music Prompt and Video Prompt."""
+    if getattr(node, "_pix_forget", None) is None:
+        node._pix_forget = weakref.finalize(node, cache.clear)
 
 
 def _release_clip(clip=None):
@@ -501,6 +510,7 @@ class PixaromaAIPrompt:
         own_clip = False
         if not has_clip:
             clip = _load_clip(st["model"], st["clip_type"])
+            forget_with(self, _CLIP_CACHE)  # FLOYO
             own_clip = True
 
         # The whole string the model is asked, decided AFTER the clip is

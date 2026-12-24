@@ -21,6 +21,7 @@ import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 import { looksVision } from "../shared/model_kinds.mjs";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
+import { FLOYO_SHARED_SERVER, floyoFrameOnTop, floyoHide } from "../shared/floyo.mjs";
 // The themed dialogs, reused like Music Prompt does (no cycle: ai_prompt never
 // imports video_prompt). NEVER gate an action here on window.confirm / alert /
 // prompt: a ComfyUI Desktop pane refuses them SILENTLY (confirm = false in 1 ms,
@@ -390,6 +391,7 @@ export function openEditor(title, text, onSave, opts) {
   back._pixUndoOff = installGraphUndoGuard(() => !!back.isConnected);
 
   document.body.appendChild(back);
+  floyoFrameOnTop(back); // FLOYO: above Floyo's sidebar and Run bar
   EDITOR = back;
   ta.focus();
 }
@@ -970,6 +972,15 @@ function renderPanel(node, body) {
 
   btns.append(exportBtn, importBtn, resetAll);
   body.appendChild(btns);
+
+  // FLOYO: the formulas are files on the server, which many teams share, so nobody can change them here.
+  if (FLOYO_SHARED_SERVER) {
+    let off = false;
+    for (const row of body.children) {
+      if (row.classList.contains("pix-vpp-sec")) off = ["FORMULAS", "DURATION TIERS", "BACKUP"].includes(row.textContent);
+      if (off) floyoHide(row);
+    }
+  }
 
   // ---- accent ------------------------------------------------------------
   const accent = createAccentSection(node, {

@@ -178,12 +178,12 @@ from .nodes.node_load_audio import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_AUD
 # FLOYO-OFF: from .nodes.node_h3_latent_upscale import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_LATENT_UPSCALE
 # FLOYO-OFF: from .nodes.node_h3_timeline import NODE_CLASS_MAPPINGS as _MAPS_H3_TIMELINE
 # FLOYO-OFF: from .nodes.node_h3_timeline import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_TIMELINE
-# FLOYO-OFF: from .nodes.node_video_prompt import NODE_CLASS_MAPPINGS as _MAPS_VIDEO_PROMPT
-# FLOYO-OFF: from .nodes.node_video_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_VIDEO_PROMPT
-# FLOYO-OFF: from .nodes.node_ai_prompt import NODE_CLASS_MAPPINGS as _MAPS_AI_PROMPT
-# FLOYO-OFF: from .nodes.node_ai_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_AI_PROMPT
-# FLOYO-OFF: from .nodes.node_music_prompt import NODE_CLASS_MAPPINGS as _MAPS_MUSIC_PROMPT
-# FLOYO-OFF: from .nodes.node_music_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_MUSIC_PROMPT
+from .nodes.node_video_prompt import NODE_CLASS_MAPPINGS as _MAPS_VIDEO_PROMPT
+from .nodes.node_video_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_VIDEO_PROMPT
+from .nodes.node_ai_prompt import NODE_CLASS_MAPPINGS as _MAPS_AI_PROMPT
+from .nodes.node_ai_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_AI_PROMPT
+from .nodes.node_music_prompt import NODE_CLASS_MAPPINGS as _MAPS_MUSIC_PROMPT
+from .nodes.node_music_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_MUSIC_PROMPT
 from .nodes.node_load_3d import NODE_CLASS_MAPPINGS as _MAPS_LOAD_3D
 from .nodes.node_load_3d import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_3D
 from .nodes.node_save_3d import NODE_CLASS_MAPPINGS as _MAPS_SAVE_3D
@@ -303,9 +303,9 @@ NODE_CLASS_MAPPINGS = {
     # FLOYO-OFF: **_MAPS_H3_LONG_VIDEO,
     # FLOYO-OFF: **_MAPS_H3_LATENT_UPSCALE,
     # FLOYO-OFF: **_MAPS_H3_TIMELINE,
-    # FLOYO-OFF: **_MAPS_VIDEO_PROMPT,
-    # FLOYO-OFF: **_MAPS_AI_PROMPT,
-    # FLOYO-OFF: **_MAPS_MUSIC_PROMPT,
+    **_MAPS_VIDEO_PROMPT,
+    **_MAPS_AI_PROMPT,
+    **_MAPS_MUSIC_PROMPT,
     **_MAPS_TEXT_MATCH,
     **_MAPS_IMAGE_GRID,
     # FLOYO-OFF: **_MAPS_LOAD_TEXTS_FOLDER,
@@ -407,9 +407,9 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     # FLOYO-OFF: **_NAMES_H3_LONG_VIDEO,
     # FLOYO-OFF: **_NAMES_H3_LATENT_UPSCALE,
     # FLOYO-OFF: **_NAMES_H3_TIMELINE,
-    # FLOYO-OFF: **_NAMES_VIDEO_PROMPT,
-    # FLOYO-OFF: **_NAMES_AI_PROMPT,
-    # FLOYO-OFF: **_NAMES_MUSIC_PROMPT,
+    **_NAMES_VIDEO_PROMPT,
+    **_NAMES_AI_PROMPT,
+    **_NAMES_MUSIC_PROMPT,
     **_NAMES_TEXT_MATCH,
     **_NAMES_IMAGE_GRID,
     # FLOYO-OFF: **_NAMES_LOAD_TEXTS_FOLDER,
@@ -429,9 +429,9 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 #
 # Off until they work on Floyo: Load Video Frame (its frame scrubber gets no
 # video info), XY Plot (runs one job per cell and builds the grid on the server),
-# AI Prompt, Video Prompt, Music Prompt and LoRA Loader (they pick models inside
-# their own state, so Floyo never fetches the model), Remove Background (looks in
-# a model folder Floyo does not fill) and the 4 H3 nodes.
+# LoRA Loader (it picks its files inside its own state, so Floyo never fetches
+# them), Remove Background (looks in a model folder Floyo does not fill) and the
+# 4 H3 nodes.
 
 # web directory for loading js files
 WEB_DIRECTORY = "./js"

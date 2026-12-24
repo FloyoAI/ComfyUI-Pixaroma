@@ -19,6 +19,7 @@ import { createAccentSection } from "../shared/node_settings.mjs";
 import { followNode, getNodeScreenRect, makeDraggable, placeBeside } from "../shared/node_panel.mjs";
 import { formatModelSize } from "../shared/utils.mjs";
 import { looksAudio, looksVision } from "../shared/model_kinds.mjs";
+import { FLOYO_SHARED_SERVER, floyoFrameOnTop, floyoHide } from "../shared/floyo.mjs";
 import {
   ORDER_IDEA,
   ORDER_WIRED,
@@ -778,6 +779,7 @@ export function openEditor(title, text, onSave, opts) {
   back._pixUndoOff = installGraphUndoGuard(() => !!back.isConnected);
 
   document.body.appendChild(back);
+  floyoFrameOnTop(back); // FLOYO: above Floyo's sidebar and Run bar
   EDITOR = back;
   ta.focus();
 }
@@ -1151,7 +1153,8 @@ async function applyRecipeText(node, raw, sourceName) {
   // list, so against a list that never loaded a recipe named after an existing
   // preset reads as new, the confirm promises it will be ADDED, and the server
   // replaces the real one. The recipe still lands on the node either way.
-  const willSave = recipe.hadHeader && !!recipe.name && !known && PRESETS.ok;
+  const willSave = !FLOYO_SHARED_SERVER // FLOYO: no presets of your own on a shared server
+    && recipe.hadHeader && !!recipe.name && !known && PRESETS.ok;
 
   // Import KEEPS its confirm where Clear lost one: this replaces writing the
   // user did, and an unconfirmed import was a reported bug on Video Prompt.
@@ -1704,6 +1707,7 @@ function renderPanel(node, body) {
   // ship with Pixaroma show it greyed out with a hover saying why, instead of a
   // separate button whose popup could only ever list half the library and left
   // people wondering why the shipped ones were missing from it.
+  floyoHide(saveBtn); // FLOYO: no presets of your own on a shared server; Export keeps a recipe
   prow.appendChild(saveBtn);
   body.appendChild(prow);
 

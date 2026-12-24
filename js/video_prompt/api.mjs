@@ -11,6 +11,7 @@
 // cache would look permanently stale after an edit made anywhere else.
 
 import { pixApiUrl } from "../shared/api_url.mjs";
+import { FLOYO_SHARED_SERVER, floyoModelList } from "../shared/floyo.mjs";
 
 const BASE = "/pixaroma/api/video_prompt";
 
@@ -44,6 +45,7 @@ function post(route, body) {
 export async function fetchAll() {
   try {
     const data = await call("/formulas");
+    if (FLOYO_SHARED_SERVER) data.models = floyoModelList("CLIPLoader", "clip_name") || []; // FLOYO: as in AI Prompt
     return { ok: true, ...data };
   } catch (e) {
     return {

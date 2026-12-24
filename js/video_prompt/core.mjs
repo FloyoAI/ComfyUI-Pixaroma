@@ -16,6 +16,9 @@
 // what keeps this node clear of the configure-replay bug class (Vue Compat
 // #17 / #19) that has hit the Switch family twice.
 
+import { floyoModelList } from "../shared/floyo.mjs";
+import { looksVision } from "../shared/model_kinds.mjs";
+
 export const CLASS = "PixaromaVideoPrompt";
 export const HIDDEN_INPUT = "VideoPromptState";
 export const STATE_PROP = "videoPromptState";
@@ -57,7 +60,7 @@ export const DEFAULT_STATE = {
   tier_index: 1, // 8 seconds: the surest for a talking idea (6/6 against 5s's 5/6)
   tier_name: "8 seconds",
   seed: 0,
-  model: "qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors",
+  model: "qwen3vl_8b_fp8_scaled.safetensors", // FLOYO: the 8B build Floyo has (nodes/_video_prompt_helpers.py)
   clip_type: "minimax",
   temperature: 0.3,
   max_length: 512,
@@ -209,6 +212,12 @@ export function injectedState(node) {
   const st = readState(node);
   const out = {};
   for (const key of PROMPT_KEYS) out[key] = st[key];
+  // FLOYO: a run's server only gets the files the run names, so the stand-in for a model that is not here is
+  // chosen now, not there (pick_model in Python).
+  const models = floyoModelList("CLIPLoader", "clip_name") || [];
+  if (models.length && !models.some((m) => m.replace(/\\/g, "/") === out.model.replace(/\\/g, "/"))) {
+    out.model = models.includes(DEFAULT_STATE.model) ? DEFAULT_STATE.model : models.find(looksVision) || out.model;
+  }
   out.seed = seedForRun(node);
   return out;
 }

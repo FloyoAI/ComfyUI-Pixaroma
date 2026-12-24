@@ -42,7 +42,7 @@ from ._video_prompt_helpers import (
     word_count,
 )
 # The MTP switch helper is shared with AI Prompt and Music Prompt (ai-prompt.md #34).
-from .node_ai_prompt import generate_text, mtp_kwargs
+from .node_ai_prompt import forget_with, generate_text, mtp_kwargs
 
 # ---------------------------------------------------------------------------
 # Model cache
@@ -455,6 +455,7 @@ class PixaromaVideoPrompt:
         else:
             model_name = _resolve_model(st["model"])
             model = _load_clip(model_name, st["clip_type"])
+            forget_with(self, _CLIP_CACHE)  # FLOYO
 
         # BYTE-IDENTICAL to core's TextGenerate.execute, including video and
         # audio. Do NOT wrap this in a try/except TypeError "for safety": every
