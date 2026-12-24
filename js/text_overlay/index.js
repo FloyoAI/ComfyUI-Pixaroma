@@ -11,6 +11,7 @@ import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
 import { previewImageSizeAsync } from "../shared/preview_size.mjs";
+import { VIEW_IMG_CORS, viewImgUrl } from "../shared/floyo.mjs";
 import { applyAdaptiveCanvasOnly,
   installCanvasZoomPassthrough,
 } from "../shared/index.mjs";
@@ -590,10 +591,10 @@ function loadBaseImage(node, url) {
   }
   return new Promise((resolve, reject) => {
     const im = new Image();
-    im.crossOrigin = "anonymous";
+    im.crossOrigin = VIEW_IMG_CORS;
     im.onload = () => { im._srcUrl = url; node._textOverlayBaseImageEl = im; resolve(im); };
     im.onerror = reject;
-    im.src = url;
+    im.src = viewImgUrl(url);
   });
 }
 

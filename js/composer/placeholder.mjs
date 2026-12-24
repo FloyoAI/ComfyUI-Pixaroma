@@ -6,7 +6,7 @@ import { pixApiUrl } from "../shared/api_url.mjs";
 // (image-pickers.md #4). Both upstream URL builders below go through this.
 import { comboViewRoute } from "../shared/view_url.mjs";
 import { previewSourceUrl } from "../shared/preview_size.mjs";
-import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
+import { VIEW_IMG_CORS, viewImgUrl } from "../shared/floyo.mjs";
 const PH_COLORS = ["#4A90D9", "#E07B54", "#7DC97A", "#C06BC9", "#E8C547"];
 
 PixaromaEditor.prototype._nextPlaceholderIndex = function () {
@@ -241,7 +241,7 @@ PixaromaEditor.prototype.previewPlaceholderInput = function (layerId) {
   img.onerror = () => {
     console.warn("[Pixaroma] Failed to load preview for", layer.name);
   };
-  img.src = url;
+  img.src = viewImgUrl(url);
 };
 
 PixaromaEditor.prototype.previewAllConnectedPlaceholders = function () {

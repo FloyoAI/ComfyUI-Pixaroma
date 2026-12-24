@@ -5,6 +5,7 @@
 import { ACC } from "../shared/node_settings.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { LIB, thumb } from "./engine.mjs";
+import { floyoFrameOnTop } from "../shared/floyo.mjs";
 
 let _cssDone = false;
 function injectCSS() {
@@ -322,6 +323,7 @@ export function openLibraryWindow(opts) {
   win._esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); closeLibraryWindow(); } };
   document.addEventListener("keydown", win._esc, true);
   document.body.appendChild(win);
+  floyoFrameOnTop(win); // FLOYO: above Floyo's sidebar and Run bar
   _win = win;
   if (opts.query) { br.input.value = opts.query; br.redraw(); }
   setTimeout(() => br.input.focus({ preventScroll: true }), 30);

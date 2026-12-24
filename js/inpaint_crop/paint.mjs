@@ -5,7 +5,7 @@
 // compositing over black. Self-contained - no dependency on js/paint/.
 // ============================================================
 import { InpaintCropEditor, BRAND } from "./core.mjs";
-import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
+import { VIEW_IMG_CORS, viewImgUrl } from "../shared/floyo.mjs";
 
 const proto = InpaintCropEditor.prototype;
 const MAX_UNDO = 15;
@@ -306,7 +306,7 @@ proto._loadMaskFromURL = function (url) {
     this._draw();
   };
   img.onerror = () => {};
-  img.src = url;
+  img.src = viewImgUrl(url);
 };
 
 // composite the mask over black -> grayscale dataURL (white = masked)

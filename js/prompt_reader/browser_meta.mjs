@@ -237,7 +237,7 @@ export async function extractPromptInBrowser(filename) {
   if (!filename) return { found: false, message: "No image selected." };
   let bytes;
   try {
-    const resp = await fetch(viewUrlFor(filename), { credentials: "include" });
+    const resp = await fetch(viewUrlFor(filename), { credentials: "include", cache: "no-store" });
     if (!resp.ok) return { found: false, message: "Could not open this picture." };
     const buf = await resp.arrayBuffer();
     if (buf.byteLength > MAX_BYTES) return { found: false, message: "This picture is too large to read here." };

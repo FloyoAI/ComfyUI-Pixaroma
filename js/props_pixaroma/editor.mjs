@@ -18,6 +18,7 @@ import { addObject, settleObject, placeObject, dependents, footprint, footprintA
 import { injectEditorCSS } from "./editor_css.mjs";
 import { showPopup, closePopup, popupFor, popupOpen } from "./popups.mjs";
 import { renderFace } from "./ui.mjs";
+import { floyoFrameOnTop } from "../shared/floyo.mjs";
 
 const HELP = `
 <p><b>Left</b>: your scene and the library. Click a prop to put it in place of the selected one. <b>+ Add object</b>
@@ -173,6 +174,8 @@ export function openEditor(node) {
   E.undoGuardOff = installGraphUndoGuard(() => !!E && layout.overlay.isConnected);
   layout.onCleanup = () => { /* finish() does the rest */ };
   layout.mount();
+  // FLOYO: keep the editor above Floyo's sidebar and Run bar while it is open.
+  floyoFrameOnTop(layout.overlay);
   E.ro = new ResizeObserver(() => requestDraw());
   E.ro.observe(view);
   refreshAll();
