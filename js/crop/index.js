@@ -11,7 +11,7 @@ import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
 import { previewSourceUrl } from "../shared/preview_size.mjs";
 import { CropEditor, warnCropUploadRefused } from "./core.mjs";
-import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoInputFiles, VIEW_IMG_CORS } from "../shared/floyo.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoInputFiles, VIEW_IMG_CORS, viewImgUrl } from "../shared/floyo.mjs";
 import "./interaction.mjs"; // mixin: mouse/keyboard events
 import "./render.mjs"; // mixin: canvas rendering, ratio, save
 import { createCropPanel } from "./panel.mjs";
@@ -446,7 +446,7 @@ app.registerExtension({
       img.onerror = () => {
         if (allow_debug) console.warn("[Crop] upstream preview load failed:", url);
       };
-      img.src = url;
+      img.src = viewImgUrl(url);
     };
 
     // ── Open button ──

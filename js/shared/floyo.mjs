@@ -12,6 +12,17 @@ export const FLOYO_SHARED_SERVER = true;
  *  only with the user's cookie, which "anonymous" leaves out (the image fails). */
 export const VIEW_IMG_CORS = FLOYO_SHARED_SERVER ? "use-credentials" : "anonymous";
 
+/** The url for an <img> that uses VIEW_IMG_CORS. Floyo's file host sends its
+ *  CORS headers only when the browser asks for them, so once a plain <img> has
+ *  loaded a url, the cached copy makes the same url fail here. The preview on
+ *  the node and the editor often ask in the same millisecond, so their "t=" is
+ *  equal. A mark of its own keeps the two apart. data: and blob: stay as is.
+ *  @param {string} url  @returns {string} */
+export function viewImgUrl(url) {
+  if (!FLOYO_SHARED_SERVER || typeof url !== "string" || !/^(https?:|\/)/.test(url)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}cors=1`;
+}
+
 /** Floyo fetches a run's input files before the run, but only files that a
  *  prompt value names on its own: a file named inside a node's JSON state is
  *  not fetched, and the node then finds nothing. This lists such names in

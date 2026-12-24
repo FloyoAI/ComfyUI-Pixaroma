@@ -12,6 +12,7 @@ import { renderTextLayer, measureTextDims } from "../framework/text_render.mjs";
 import { getFontCatalog, resolveFontVariant, loadFontForLayer } from "../framework/fonts.mjs";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
 import { pixAsset } from "../shared/api_url.mjs";
+import { VIEW_IMG_CORS, viewImgUrl, floyoFrameOnTop } from "../shared/floyo.mjs";
 
 const UI_ICON = "icons/ui/";
 
@@ -86,6 +87,8 @@ export class TextOverlayEditor {
       onZoomFit: () => this.zoomFit(),
     });
     this.layout.mount();
+    // FLOYO: keep the editor above Floyo's sidebar and Run bar while it is open.
+    floyoFrameOnTop(this.layout.overlay);
 
     // Uninstall the undo guard on EVERY teardown path. layout.unmount() (the ✕
     // button, Save auto-close, and node removal all route through it) fires
@@ -543,10 +546,10 @@ export class TextOverlayEditor {
       try {
         const img = await new Promise((resolve, reject) => {
           const el = new Image();
-          el.crossOrigin = "anonymous";
+          el.crossOrigin = VIEW_IMG_CORS;
           el.onload = () => resolve(el);
           el.onerror = reject;
-          el.src = full;
+          el.src = viewImgUrl(full);
         });
         if (img.naturalWidth > 0) return img;
       } catch (e) {
@@ -562,10 +565,10 @@ export class TextOverlayEditor {
       try {
         const img = await new Promise((resolve, reject) => {
           const el = new Image();
-          el.crossOrigin = "anonymous";
+          el.crossOrigin = VIEW_IMG_CORS;
           el.onload = () => resolve(el);
           el.onerror = reject;
-          el.src = url;
+          el.src = viewImgUrl(url);
         });
         if (img.naturalWidth > 0) return img;
       } catch (e) {

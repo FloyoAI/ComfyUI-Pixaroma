@@ -391,8 +391,9 @@ app.graphToPrompt = async function (...args) {
         entry.inputs = entry.inputs || {};
         const st = await pictureState(node, entry.inputs[MODEL_WIDGET]);
         entry.inputs[HIDDEN_INPUT] = JSON.stringify(st);
-        // FLOYO: name the captured pictures on their own, so Floyo fetches them before the run.
-        const files = floyoInputFiles([st.image, st.mask]);
+        // FLOYO: name the captured pictures on their own, so Floyo fetches them before the run,
+        // and the model too: one picked from the list is "3d/x.glb [output]", which Floyo does not read.
+        const files = floyoInputFiles([entry.inputs[MODEL_WIDGET], st.image, st.mask]);
         if (files) entry.inputs.FloyoInputFiles = files;
       }
     }

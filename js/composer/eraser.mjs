@@ -1,7 +1,7 @@
 // Eraser mode methods — mixed into PixaromaEditor.prototype
 import { PixaromaEditor } from "./core.mjs";
 import { BRAND } from "../framework/index.mjs";
-import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
+import { VIEW_IMG_CORS, viewImgUrl } from "../shared/floyo.mjs";
 
 PixaromaEditor.prototype.setupEraserOnSelection = function () {
   const layer = this.getActiveLayer();
@@ -60,7 +60,7 @@ PixaromaEditor.prototype.prepareLayerMask = function (
       this.ui.updateActiveLayerUI();
       this.draw();
     };
-    maskImg.src = existingMaskUrl;
+    maskImg.src = viewImgUrl(existingMaskUrl);
   }
 };
 

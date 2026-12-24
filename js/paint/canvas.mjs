@@ -4,7 +4,7 @@
 import { PaintStudio } from "./core.mjs";
 
 import { pixApiUrl } from "../shared/api_url.mjs";
-import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
+import { VIEW_IMG_CORS, viewImgUrl } from "../shared/floyo.mjs";
 const proto = PaintStudio.prototype;
 
 // ─── Canvas init ──────────────────────────────────────────
@@ -250,7 +250,7 @@ proto._loadLayers = async function (layersData) {
           res();
         };
         const fileNameOnly = ld.src.split(/[\\/]/).pop();
-        img.src = pixApiUrl(`/view?filename=${encodeURIComponent(fileNameOnly)}&type=input&subfolder=pixaroma&t=${Date.now()}`);
+        img.src = viewImgUrl(pixApiUrl(`/view?filename=${encodeURIComponent(fileNameOnly)}&type=input&subfolder=pixaroma&t=${Date.now()}`));
       });
     }
     this.layers.push(ly);

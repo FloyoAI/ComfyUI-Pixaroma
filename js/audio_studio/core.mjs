@@ -6,10 +6,10 @@ import { getUpstreamImageUrl, getInlineSourceUrl, uploadSource, getSysInfo } fro
 import { createEditorLayout, createButton } from "../framework/index.mjs";
 import { UI_ICON } from "../framework/theme.mjs";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
-import { VIEW_IMG_CORS, floyoFrameOnTop, FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
+import { VIEW_IMG_CORS, viewImgUrl, floyoFrameOnTop, FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 
 // FLOYO: Floyo's file host serves a /view file only with the user's cookie.
-const VIEW_FETCH = FLOYO_SHARED_SERVER ? { credentials: "include" } : {};
+const VIEW_FETCH = FLOYO_SHARED_SERVER ? { credentials: "include", cache: "no-store" } : {};
 
 const BRAND_ORANGE = "#f66744";
 const BRAND_RED    = "#e74c3c";
@@ -884,7 +884,7 @@ AudioStudioEditor.prototype._loadImageFromUrl = function (url) {
     img.crossOrigin = VIEW_IMG_CORS;
     img.onload = () => { this._setImage(img); resolve(); };
     img.onerror = () => { this._showCanvasMessage("Image load failed: " + url); reject(); };
-    img.src = url;
+    img.src = viewImgUrl(url);
   });
 };
 

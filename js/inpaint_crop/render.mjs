@@ -3,7 +3,7 @@
 // ============================================================
 import { InpaintCropEditor, BRAND, InpaintAPI, warnInpaintUploadRefused } from "./core.mjs";
 import { computeRegion, nodeParams, maskBBoxFromImageData, growBBox, seamAlphaFromAlpha, rectFeatherAt } from "./geometry.mjs";
-import { VIEW_IMG_CORS } from "../shared/floyo.mjs";
+import { VIEW_IMG_CORS, viewImgUrl } from "../shared/floyo.mjs";
 
 const proto = InpaintCropEditor.prototype;
 
@@ -26,7 +26,7 @@ proto._loadImageFromURL = function (url, onDone) {
     onDone?.();
   };
   img.onerror = () => this._setStatus("Failed to load the source image.");
-  img.src = url;
+  img.src = viewImgUrl(url);
 };
 
 proto._loadImageFromDataURL = function (dataURL) {

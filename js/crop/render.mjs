@@ -2,7 +2,7 @@
 // Pixaroma Image Crop Editor — Render (canvas rendering, aspect ratio, save)
 // ============================================================
 import { CropEditor, BRAND, RATIOS, SNAPS, CropAPI, warnCropUploadRefused } from "./core.mjs";
-import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoSafeId, VIEW_IMG_CORS } from "../shared/floyo.mjs";
+import { FLOYO_SHARED_SERVER, floyoUploadPng, floyoSafeId, VIEW_IMG_CORS, viewImgUrl } from "../shared/floyo.mjs";
 
 const proto = CropEditor.prototype;
 
@@ -35,7 +35,7 @@ proto._loadImageFromURL = function (url, onDone) {
     if (onDone) onDone();
   };
   img.onerror = () => console.warn("[Crop] Failed to load:", url);
-  img.src = url;
+  img.src = viewImgUrl(url);
 };
 
 proto._uploadSourceImage = async function (dataURL) {
