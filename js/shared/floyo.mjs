@@ -143,7 +143,7 @@ export function floyoHide(...els) {
  *  results never reach the canvas. Floyo's parent app queues it instead and
  *  sends the prompt a moment AFTER this returns, so a one-shot setting that the
  *  prompt hooks read must stay set until they have read it.
- *  @param {Array<string>} targets  output node ids to run
+ *  @param {Array<string>} [targets]  output node ids to run; left out = the whole workflow, like Run
  *  @returns {boolean} false when not on Floyo (then queue the normal way) */
 export function floyoQueueRun(targets) {
   const floyo = window.parent !== window ? window.parent.floyo : null;

@@ -60,7 +60,7 @@ export const DEFAULT_STATE = {
   tier_index: 1, // 8 seconds: the surest for a talking idea (6/6 against 5s's 5/6)
   tier_name: "8 seconds",
   seed: 0,
-  model: "qwen3vl_8b_fp8_scaled.safetensors", // FLOYO: the 8B build Floyo has (nodes/_video_prompt_helpers.py)
+  model: "qwen3vl_8b_int8_convrot.safetensors", // FLOYO: the 8B build Floyo has (nodes/_video_prompt_helpers.py)
   clip_type: "minimax",
   temperature: 0.3,
   max_length: 512,
