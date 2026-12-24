@@ -4535,18 +4535,18 @@ async def api_ai_prompt_preset_delete(request):
 # The save is JSON only (a cross-origin form cannot send it, registry-compliance.md
 # 2c / 4e.3) and carries the rev the browser started from: a stale tab is refused
 # with conflict=true instead of undoing another tab's edits.
-# FLOYO-DISABLED (node not on Floyo yet): @PromptServer.instance.routes.get("/pixaroma/api/prompt_presets")
+@PromptServer.instance.routes.get("/pixaroma/api/prompt_presets")
 async def api_prompt_presets(request):
     try:
-        user, ok = _pph.read_user_checked()
-        return web.json_response({"ours": _pph.load_ours(), "user": user, "userError": not ok},
+        # FLOYO: many teams share this server, so nobody's own presets are kept or read here.
+        return web.json_response({"ours": _pph.load_ours(), "user": _pph.empty_user(), "userError": False},
                                  headers=_vp_no_store())
     except Exception as e:
         return web.json_response({"ours": {"categories": [], "presets": []}, "user": _pph.empty_user(),
                                   "userError": True, "error": str(e)}, headers=_vp_no_store())
 
 
-# FLOYO-DISABLED (node not on Floyo yet): @PromptServer.instance.routes.post("/pixaroma/api/prompt_presets/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/prompt_presets/save")
 async def api_prompt_presets_save(request):
     if request.content_type != "application/json":
         return web.json_response({"ok": False, "message": "send JSON"}, status=415, headers=_vp_no_store())

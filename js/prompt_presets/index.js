@@ -7,6 +7,7 @@ import {
   registerNodeHelp, notifyGraphChanged, isVueNodes,
 } from "../shared/index.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
+import { FLOYO_SHARED_SERVER, floyoFrameOnTop, floyoHide } from "../shared/floyo.mjs";
 import { capComputeSizeInNodes2, growToCoreMinHeight } from "../shared/core_min_size.mjs";
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
@@ -565,7 +566,7 @@ function openCategoryMenu(node) {
       const nr = recent().length;
       // From where Random picks: every category at once is a list of its own, first (12-16, the user's plan)
       out.push({ id: ALL, label: "All presets", sub: String(presetsOf(ALL).length) });
-      out.push({ id: FAV, label: "★ Favorites", sub: String(nf), disabled: !nf });
+      if (!FLOYO_SHARED_SERVER) out.push({ id: FAV, label: "★ Favorites", sub: String(nf), disabled: !nf });
       out.push({ id: RECENT, label: "Recent", sub: String(nr), disabled: !nr });
       let group = null;
       for (const c of categories()) {
@@ -752,6 +753,7 @@ function openBig(node) {
   bc.addEventListener("click", () => copyText(x.textContent, bc));
   window.addEventListener("keydown", onKey, true);
   document.body.append(ov);
+  floyoFrameOnTop(ov); // FLOYO: above Floyo's sidebar and Run bar
   bx.focus();
 }
 
@@ -801,6 +803,7 @@ function wire(node) {
   P.rOne.addEventListener("click", () => setRun("one"));
   P.rRnd.addEventListener("click", () => setRun("random"));
   P.rAll.addEventListener("click", () => setRun("all"));
+  floyoHide(P.fav); // FLOYO: favorites need a personal presets file
   P.fav.addEventListener("click", () => { const s = readState(node); if (findPreset(s.id)) toggleFavorite(s.id); });
   P.copy.addEventListener("click", () => copyText(previewText(readState(node), wiredBoxes(node)), P.copy));
   P.browse.addEventListener("click", () => openGallery(node, { select: (p, from) => selectPreset(node, p, { keepCat: false, fromCat: from }) }));
