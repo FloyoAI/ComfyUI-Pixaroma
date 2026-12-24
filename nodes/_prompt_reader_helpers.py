@@ -832,9 +832,15 @@ def _rebuilt_text(nodes, node_id, node, slot, best_effort) -> Optional[str]:
         else:
             import _civitai_graph_walk as civ
             import _readable_text as rt
-        text = rt.exact_text(nodes, node_id, slot or 0)
-        if text is None and best_effort:
-            text = civ._pix_source_text(nodes, node, slot, 0, node_id)
+        if getattr(_chasing, "off", False):
+            # FLOYO: a picture read in the browser. The server is shared by many teams, so nothing is rebuilt there:
+            # a picture made since 1.4.289 holds the finished text, an older one is read by the walk, as before.
+            text = node["inputs"].get(rt.FIELDS[node["class_type"]][0])
+            return (text.strip() or None) if isinstance(text, str) else None
+        with civ.time_limit(0.5):   # FLOYO
+            text = rt.exact_text(nodes, node_id, slot or 0)
+            if text is None and best_effort:
+                text = civ._pix_source_text(nodes, node, slot, 0, node_id)
     except Exception:
         return None
     return (text.strip() or None) if isinstance(text, str) else None

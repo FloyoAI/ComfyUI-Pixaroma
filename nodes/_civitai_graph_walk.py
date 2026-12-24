@@ -27,9 +27,12 @@ A list value of the form [node_id, slot] is a LINK; anything else is a widget
 value.
 """
 
+import contextlib
 import importlib
 import json
 import re
+import threading
+import time
 
 _MAX_DEPTH = 32  # deep enough for real graphs, shallow enough to bound a cycle
 
@@ -712,12 +715,36 @@ def _pix_mod(name):
     return _pix_mods[name]
 
 
+# FLOYO: the texts are only a help for other tools, so reading them may not hold up a
+# run: past either limit a text counts as not known. Normal graphs need a few ms.
+_MAX_WIRED_TEXT = 200_000
+_clock = threading.local()
+
+
+@contextlib.contextmanager
+def time_limit(seconds):
+    """Inside this block no new text is read once `seconds` are over. The outermost block counts."""
+    outer = getattr(_clock, "end", None)
+    _clock.end = time.monotonic() + seconds if outer is None else outer
+    try:
+        yield
+    finally:
+        _clock.end = outer
+
+
+def out_of_time():
+    end = getattr(_clock, "end", None)
+    return end is not None and time.monotonic() > end
+
+
 def _wired_text(prompt, link, nesting, via):
     """The text arriving down a STRING `link` into the input named `via`, or None
     when it cannot be known."""
-    if not is_link(link) or nesting >= _MAX_TEXT_NESTING:
+    if not is_link(link) or nesting >= _MAX_TEXT_NESTING or out_of_time():
         return None
     text = read_text(prompt, str(link[0]), _slot=int(link[1]), _nesting=nesting + 1, _via=via)
+    if text is not None and len(text) > _MAX_WIRED_TEXT:
+        return None
     return _blank_text(prompt, link) if text is None else text
 
 

@@ -63,7 +63,7 @@ def _exact(prompt, node_id, slot, depth=0):
     """True when every piece of the text this output carries comes from a node whose text we know exactly."""
     node = prompt.get(str(node_id))
     inputs = node.get("inputs") if isinstance(node, dict) else None
-    if not isinstance(inputs, dict) or depth > _MAX_DEPTH:
+    if not isinstance(inputs, dict) or depth > _MAX_DEPTH or walk.out_of_time():
         return False
     ct = node.get("class_type")
     if ct in walk.TYPED_TEXT_NODES:
@@ -128,6 +128,7 @@ def exact_text(prompt, node_id, slot):
     return text if isinstance(text, str) and text.strip() else None
 
 
+@walk.time_limit(0.5)   # FLOYO: it runs on ComfyUI's own thread, before the Run starts
 def write_readable_text(prompt, running=False):
     """Write each prompt node's finished text into `prompt` (an API prompt), in place. Never raises.
     `running` = the prompt is about to run: nothing that hangs on where the outputs go (see FIELDS)."""
