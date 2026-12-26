@@ -30,6 +30,7 @@ value.
 import contextlib
 import importlib
 import json
+import math
 import re
 import threading
 import time
@@ -829,7 +830,10 @@ def _pix_source_text(prompt, node, slot, nesting, node_id=None):
         elif not isinstance(text, str):   # as PixaromaFindReplace.apply coerces it
             text = "" if text is None else str(text)
         state = fr.PixaromaFindReplace._parse_state(inputs.get("FindReplaceState", "{}"))
-        result, _warnings = fr._apply_rules(text, state)
+        try:   # FLOYO: the limits count inside its rules too
+            result, _warnings = fr._apply_rules(text, state, (_MAX_WIRED_TEXT, getattr(_clock, "end", None) or math.inf))
+        except fr.OverLimit:
+            return None
         return result if result.strip() else None   # exact, as Text Join above
     if ct == "PixaromaPauseText":
         # Mirrors node_pause_text.run, the same way Prompt Reader does: the box
@@ -859,10 +863,18 @@ def _pix_source_text(prompt, node, slot, nesting, node_id=None):
                 if v is None:
                     return None
             wired[key] = v
-        texts = pp.build_items(pp.parse_state(inputs.get("PromptPresetsState")), **wired)
-        if len(texts[0]) != 1 or slot not in (None, 0, 1):
+        made = []
+        for item in pp.parse_state(inputs.get("PromptPresetsState")):
+            # FLOYO: one by one, so the limits count here too
+            longest = max((len(v) for v in (*item["values"].values(), *wired.values()) if isinstance(v, str)), default=0)
+            if out_of_time() or item["template"].count("{") * longest > _MAX_WIRED_TEXT:
+                return None
+            made += zip(*pp.build_items([item], **wired))
+            if len(made) > 1:
+                break
+        if len(made) != 1 or slot not in (None, 0, 1):
             return None   # Run: All, one picture per preset: which one made THIS one is not known
-        return texts[slot or 0][0]
+        return made[0][slot or 0]
     if ct == "PixaromaPromptEach":
         pe = _pix_mod("_prompt_each_helpers")
         if pe is None or slot not in (None, 0):

@@ -40,7 +40,7 @@ from ._music_prompt_helpers import (
 # The SHARED loader and the SHARED one-entry cache. Importing rather than
 # copying is the one architectural rule of this node: these took twenty-odd
 # documented fixes on the sibling and a second copy would drift.
-from .node_ai_prompt import _CLIP_CACHE, _load_clip, _release_clip, forget_with, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
+from .node_ai_prompt import _CLIP_CACHE, _NEEDED_WIRED, _load_clip, _release_clip, forget_with, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
 
 _NEEDED = (  # FLOYO: names a model Floyo has, see node_ai_prompt.py
     "  Pick a language model from the gear on the node, for example\n"
@@ -180,7 +180,8 @@ class PixaromaMusicPrompt:
                 raise
             raise RuntimeError(
                 "[Pixaroma] Music Prompt: \"%s\" is not a language model - it "
-                "cannot write text.\n%s" % (self._picked or "the model on the clip wire", _NEEDED)
+                "cannot write text.\n%s" % ((self._picked, _NEEDED) if self._picked else
+                                            ("the model on the clip wire", _NEEDED_WIRED % "qwen3.5_9b_int8_convrot.safetensors"))
             ) from e
 
         raw = clip.decode(generated_ids)

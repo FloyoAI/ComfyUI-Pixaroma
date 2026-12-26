@@ -116,6 +116,8 @@ def _spec(node):
 
 def exact_text(prompt, node_id, slot):
     """The text this node sends on output `slot`, or None when any part of it is not known exactly."""
+    if walk.out_of_time():   # FLOYO
+        return None
     if slot is None:
         slot = _wired_slot(prompt, node_id)
         if slot is None:
@@ -125,6 +127,8 @@ def exact_text(prompt, node_id, slot):
     if prompt[str(node_id)].get("class_type") == walk._SKETCH_CLASS:
         return walk._sketch_prompt(prompt, [node_id, slot])   # read_text only answers it through a consumer's wire
     text = walk.read_text(prompt, str(node_id), _slot=slot, _via="text")
+    if isinstance(text, str) and len(text) > walk._MAX_WIRED_TEXT:   # FLOYO
+        return None
     return text if isinstance(text, str) and text.strip() else None
 
 
@@ -134,6 +138,7 @@ def write_readable_text(prompt, running=False):
     `running` = the prompt is about to run: nothing that hangs on where the outputs go (see FIELDS)."""
     if not isinstance(prompt, dict):
         return prompt
+    room = 5 * walk._MAX_WIRED_TEXT   # FLOYO: for all the texts together
     for node_id, node in prompt.items():
         spec = _spec(node)
         if not spec or not isinstance(node.get("inputs"), dict):
@@ -146,7 +151,8 @@ def write_readable_text(prompt, running=False):
                 text = exact_text(prompt, node_id, slot)
         except Exception:
             text = None
-        if text is not None:
+        if text is not None and len(text) <= room:
+            room -= len(text)
             node["inputs"][name] = text
         else:
             # One left from an earlier save would be another prompt's text.

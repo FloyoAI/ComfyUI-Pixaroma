@@ -187,6 +187,12 @@ _NEEDED = (
     "  SEE a picture it must be a VISION model, for example\n"
     "  qwen3vl_8b_int8_convrot.safetensors or qwen3vl_4b_fp8_scaled.safetensors."
 )
+# FLOYO: the gear changes nothing while a model is wired in. Shared with Music Prompt and Video Prompt.
+_NEEDED_WIRED = (
+    "  Pick another model on the node that wire comes from (Load CLIP), for example\n"
+    "  %s. Or take the wire off and pick a model\n"
+    "  from the gear on this node."
+)
 
 
 def _available():
@@ -605,7 +611,8 @@ class PixaromaAIPrompt:
             raise RuntimeError(
                 "[Pixaroma] AI Prompt: \"%s\" is not a language model - it cannot "
                 "write text.\n%s"
-                % (st["model"] if own_clip else "the model on the clip wire", _NEEDED)
+                % ((st["model"], _NEEDED) if own_clip else
+                   ("the model on the clip wire", _NEEDED_WIRED % "qwen3vl_8b_int8_convrot.safetensors"))
             ) from e
 
         out = clip.decode(generated_ids)

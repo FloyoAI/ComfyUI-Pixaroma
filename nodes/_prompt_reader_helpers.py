@@ -832,11 +832,18 @@ def _rebuilt_text(nodes, node_id, node, slot, best_effort) -> Optional[str]:
         else:
             import _civitai_graph_walk as civ
             import _readable_text as rt
+        # FLOYO: a picture made since 1.4.289 holds the finished text, of this output.
+        field, output = rt.FIELDS[node["class_type"]]
+        text = node["inputs"].get(field) if output in (None, slot or 0) else None
+        if isinstance(text, str) and text.strip():
+            return text.strip()
         if getattr(_chasing, "off", False):
-            # FLOYO: a picture read in the browser. The server is shared by many teams, so nothing is rebuilt there:
-            # a picture made since 1.4.289 holds the finished text, an older one is read by the walk, as before.
-            text = node["inputs"].get(rt.FIELDS[node["class_type"]][0])
-            return (text.strip() or None) if isinstance(text, str) else None
+            # FLOYO: a picture read in the browser. The server is shared by many teams, so nothing is rebuilt there.
+            # Subject and Background only holds its two texts as they are.
+            if node["class_type"] != "PixaromaSubjectBackground":
+                return None
+            text = civ._pix_source_text(nodes, node, slot, 0, node_id)
+            return text.strip() or None
         with civ.time_limit(0.5):   # FLOYO
             text = rt.exact_text(nodes, node_id, slot or 0)
             if text is None and best_effort:
@@ -1016,6 +1023,12 @@ def _walk_for_text(
 
     # Special-case Pixaroma Prompt Reader: chase the source file.
     if node.get("class_type") == "PixaromaPromptReader":
+        # FLOYO: a picture made since 1.4.289 holds the text it read. The file it was read from is on another server,
+        # or a newer file has its name by now.
+        saved = node["inputs"].get("text") if isinstance(node.get("inputs"), dict) else None
+        if isinstance(saved, str) and saved.strip():
+            captured.append(saved.strip())
+            return
         # A WIRED filename (Load Image's filename, Load Images from Folder's
         # path) is what the node really read, and it is a run-time value the
         # saved prompt does not hold; the chase can only open the PICKER file,
@@ -1172,7 +1185,8 @@ def _walk_for_text(
         text = _rebuilt_text(nodes, sid, node, origin_slot, cls not in _REBUILT_TEXT_WALK_ON)
         if text:
             captured.append(text)
-        if text or cls not in _REBUILT_TEXT_WALK_ON:
+        # FLOYO: on the page the text wired into Prompt Each is shown for an older picture, as before 1.4.289.
+        if text or cls not in _REBUILT_TEXT_WALK_ON and not (cls == "PixaromaPromptEach" and getattr(_chasing, "off", False)):
             return
 
     # Prompt Pixaroma: the typed prompt (with @tags already expanded) lives in

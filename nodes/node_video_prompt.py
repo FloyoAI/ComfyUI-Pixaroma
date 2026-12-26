@@ -42,7 +42,7 @@ from ._video_prompt_helpers import (
     word_count,
 )
 # The MTP switch helper is shared with AI Prompt and Music Prompt (ai-prompt.md #34).
-from .node_ai_prompt import forget_with, generate_text, mtp_kwargs
+from .node_ai_prompt import _NEEDED_WIRED, forget_with, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
 
 # ---------------------------------------------------------------------------
 # Model cache
@@ -475,6 +475,8 @@ class PixaromaVideoPrompt:
                 video=None,
                 audio=None,
             )
+            if repeat_generation(self):   # FLOYO: a list of pictures, as in AI Prompt
+                reset_generation_runtime()
             generated = generate_text(
                 model,
                 tokens,
@@ -502,7 +504,7 @@ class PixaromaVideoPrompt:
                 raise
             raise RuntimeError(
                 "[Pixaroma] Video Prompt: \"%s\" cannot write text - it is "
-                "not a language model.\n" % model_name + _NEEDED
+                "not a language model.\n" % model_name + (_NEEDED if clip is None else _NEEDED_WIRED % "qwen3vl_8b_int8_convrot.safetensors")
             ) from e
         text = model.decode(generated)
         text = text.strip() if isinstance(text, str) else ""

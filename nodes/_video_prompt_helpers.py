@@ -186,6 +186,11 @@ def user_dir() -> str:
     return os.path.join(base, "pixaroma", "video_prompt_formulas")
 
 
+# FLOYO: many teams share the server, so everybody gets the formulas that ship with the pack. A file in the ComfyUI
+# user folder is not read, and the routes that write one are off (server_routes.py).
+_SHIPPED_ONLY = True
+
+
 def _shipped(mode: str, suffix: str) -> str:
     return os.path.join(_SHIPPED_DIR, mode + suffix)
 
@@ -220,7 +225,7 @@ def load_formula(mode: str) -> str:
     """The user's edited formula if there is one, else the shipped default."""
     if not valid_mode(mode):
         return ""
-    text = _read_text(_override(mode, ".txt"))
+    text = None if _SHIPPED_ONLY else _read_text(_override(mode, ".txt"))
     if text is None:
         text = _read_text(_shipped(mode, ".txt"))
     return text or ""
@@ -234,7 +239,7 @@ def shipped_formula(mode: str) -> str:
 
 def is_edited(mode: str) -> bool:
     """True when a user override exists, so the panel can mark the row."""
-    if not valid_mode(mode):
+    if _SHIPPED_ONLY or not valid_mode(mode):
         return False
     return os.path.exists(_override(mode, ".txt")) or os.path.exists(
         _override(mode, ".durations.json")
@@ -320,7 +325,7 @@ def _coerce_tiers(obj):
 def load_durations(mode: str) -> list:
     if not valid_mode(mode):
         return []
-    raw = _read_text(_override(mode, ".durations.json"))
+    raw = None if _SHIPPED_ONLY else _read_text(_override(mode, ".durations.json"))
     if raw is not None:
         try:
             tiers = _coerce_tiers(json.loads(raw))

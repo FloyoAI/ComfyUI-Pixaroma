@@ -170,9 +170,11 @@ class PixaromaPalette:
         thin = max(1, int((b * h * w / 4_000_000) ** 0.5))
         small = np.rint(frames[:, ::thin, ::thin] * 255).astype(np.uint8)
         if area is not None:
-            inside = np.stack([area[i % len(area)][::thin, ::thin] > 0.5 for i in range(b)])
-            if inside.any():
-                return small[inside][:, None]
+            soft = np.stack([area[i % len(area)][::thin, ::thin] for i in range(b)])
+            for least in (0.5, soft.max() / 2):   # FLOYO: a mask that is under .5 everywhere has an inside too
+                inside = soft > least
+                if inside.any():
+                    return small[inside][:, None]
         return small.reshape(-1, small.shape[2], 3)
 
     @staticmethod

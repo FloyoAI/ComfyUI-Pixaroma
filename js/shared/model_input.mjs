@@ -7,6 +7,8 @@
 //
 // With a CLIP wired in, the picked model is not used, so it is not announced: a service would fetch 10 GB for nothing.
 // It then stays in the state, exactly as before, and so does an empty name.
+import { floyoModelList } from "./floyo.mjs";
+
 export const MODEL_INPUT = "clip_name";
 
 /** Moves `st.model` into `inputs.clip_name`. Call it right before the state is written into `inputs`. */
@@ -16,7 +18,9 @@ export function sendModelAsInput(inputs, st) {
     delete inputs[MODEL_INPUT];
     return st;
   }
-  inputs[MODEL_INPUT] = name;
+  // FLOYO: a workflow saved on Windows names a subfolder with a backslash; the file is fetched by the name in the list.
+  const plain = (n) => n.replace(/\\/g, "/");
+  inputs[MODEL_INPUT] = (floyoModelList("CLIPLoader", MODEL_INPUT) || []).find((n) => plain(n) === plain(name)) || name;
   delete st.model;
   return st;
 }
