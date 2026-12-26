@@ -12,6 +12,7 @@ vs $1 in JS) and is a documented preview-parity carve-out.
 """
 import json
 import re
+import time
 
 try:
     # Ships with ComfyUI (transformers requires it). Unlike re, it can stop a
@@ -23,6 +24,7 @@ except Exception:
 # How long one regex rule may run on the server before it is skipped.
 _REGEX_TIMEOUT_S = 2.0
 _REGEX_ERRORS = (re.error,) + ((_regex.error,) if _regex is not None else ())
+_REGEX_ERRORS += (IndexError,)   # FLOYO: what `regex` raises for an unknown group in _counted
 
 # Chars of input/output stored + sent for the on-node preview. The actual STRING
 # output passed downstream is NEVER capped - only the preview sample is bounded
@@ -167,8 +169,28 @@ def _is_catastrophic_regex(src):
     return False
 
 
-def _apply_rules(text, state):
-    """Apply the enabled rules in order. Returns (result, warnings)."""
+class OverLimit(Exception):
+    """FLOYO: raised by _apply_rules when it reaches its `limit`."""
+
+
+def _counted(repl, room):
+    """FLOYO: `repl` for re.sub, taking what it puts in off room[0] and stopping when nothing is left."""
+    def put(match):
+        out = match.expand(repl)
+        room[0] -= len(out)
+        if room[0] < 0:
+            raise OverLimit()
+        return out
+    return put
+
+
+def _apply_rules(text, state, limit=None):
+    """Apply the enabled rules in order. Returns (result, warnings).
+
+    FLOYO: `limit` = (characters the rules may put in, end in time.monotonic()) is for the text written into a saved
+    picture, which may not hold up a run: past either one it raises OverLimit. The node's own run has no limit.
+    """
+    room = [limit[0]] if limit else None
     rules = state.get("rules", [])
     case_sensitive = bool(state.get("caseSensitive", False))
     whole_word = bool(state.get("wholeWord", False))
@@ -196,6 +218,11 @@ def _apply_rules(text, state):
             if not isinstance(repl, str):
                 repl = ""
             flags = 0 if case_sensitive else re.IGNORECASE
+            seconds = _REGEX_TIMEOUT_S
+            if limit:   # FLOYO: only `regex` can stop a pattern, and a huge one takes long before it starts
+                seconds = min(seconds, limit[1] - time.monotonic())
+                if seconds <= 0 or len(find) > 2000 or (use_regex and _regex is None):
+                    raise OverLimit()
             try:
                 if use_regex:
                     if _is_catastrophic_regex(find):
@@ -206,8 +233,10 @@ def _apply_rules(text, state):
                         continue
                     # The heuristic above misses overlapping alternation such as
                     # (a|a)+$, which re backtracks on for hours; the timeout does not.
+                    if limit:
+                        repl = _counted(repl, room)
                     if _regex is not None:
-                        out = _regex.sub(find, repl, out, flags=flags, timeout=_REGEX_TIMEOUT_S)
+                        out = _regex.sub(find, repl, out, flags=flags, timeout=seconds)
                     else:
                         out = re.sub(find, repl, out, flags=flags)
                 else:
@@ -217,8 +246,12 @@ def _apply_rules(text, state):
                     # Escape backslashes in the replacement so a literal string
                     # containing "\1" or "\g<1>" is not interpreted as a backref.
                     safe_repl = repl.replace("\\", "\\\\")
+                    if limit:
+                        safe_repl = _counted(safe_repl, room)
                     out = re.sub(pattern, safe_repl, out, flags=flags)
             except TimeoutError:
+                if seconds < _REGEX_TIMEOUT_S:   # FLOYO: the run gives this rule longer, so its text is not known
+                    raise OverLimit() from None
                 warnings.append(
                     "Rule %d: pattern took too long and was skipped - simplify it" % (idx + 1)
                 )

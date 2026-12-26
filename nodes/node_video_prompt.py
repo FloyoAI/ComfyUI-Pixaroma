@@ -27,6 +27,7 @@ import comfy.sd
 import comfy.utils
 import folder_paths
 
+from ._ai_prompt_helpers import use_model_input
 from ._duration_helpers import frames_from_seconds
 from ._video_prompt_helpers import (
     FIRST_LAST,
@@ -41,7 +42,7 @@ from ._video_prompt_helpers import (
     word_count,
 )
 # The MTP switch helper is shared with AI Prompt and Music Prompt (ai-prompt.md #34).
-from .node_ai_prompt import generate_text, mtp_kwargs
+from .node_ai_prompt import _NEEDED_WIRED, forget_with, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
 
 # ---------------------------------------------------------------------------
 # Model cache
@@ -94,18 +95,10 @@ def _release_clip(clip=None):
         pass
 
 
-_NEEDED = (
-    "  This node needs a VISION language model (a Qwen3-VL build) in your\n"
-    "  ComfyUI/models/text_encoders folder, because it has to SEE the picture.\n"
-    "  The one these formulas were written and measured against is\n"
-    "  qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors (10 GB, for 12 GB+ cards):\n"
-    "  https://huggingface.co/DreamFast/Qwen3-VL-8B-Heretic-1.3.0/tree/main/comfyui\n"
-    "  (take it from that comfyui folder, NOT the repo root - the root holds the\n"
-    "  raw model, which ComfyUI cannot load as a text encoder)\n"
-    "  For an 8 GB card use the 4B instead:\n"
-    "  https://huggingface.co/DreamFast/Qwen3-VL-4b-Heretic-ComfyUI/tree/main\n"
-    "  Pick it afterwards from the gear on the node, or leave it and the node\n"
-    "  will find it by itself."
+_NEEDED = (  # FLOYO: names models Floyo has, see node_ai_prompt.py
+    "  This node has to SEE the picture, so it needs a VISION language model.\n"
+    "  Pick one from the gear on the node, for example\n"
+    "  qwen3vl_8b_int8_convrot.safetensors or qwen3vl_4b_fp8_scaled.safetensors."
 )
 
 
@@ -124,12 +117,11 @@ def _resolve_model(wanted: str):
     if chosen is None:
         if available:
             raise RuntimeError(
-                "[Pixaroma] Video Prompt: none of the files in your "
-                "text_encoders folder look like a vision language model.\n"
+                "[Pixaroma] Video Prompt: no vision language model is available.\n"
                 + _NEEDED
             )
         raise RuntimeError(
-            "[Pixaroma] Video Prompt: your text_encoders folder is empty.\n"
+            "[Pixaroma] Video Prompt: no language model is available.\n"
             + _NEEDED
         )
     if auto:
@@ -148,8 +140,7 @@ def _load_clip(name: str, clip_type: str):
         path = folder_paths.get_full_path_or_raise("text_encoders", name)
     except Exception:
         raise RuntimeError(
-            "[Pixaroma] Video Prompt: the text encoder \"%s\" was not found "
-            "in your text_encoders folder.\n" % name + _NEEDED
+            "[Pixaroma] Video Prompt: the model \"%s\" is not available.\n" % name + _NEEDED
         )
     # Same getattr-with-fallback CLIPLoader itself uses, so an unknown type name
     # degrades instead of raising. The type is largely inert for these models -
@@ -294,8 +285,8 @@ def _first_image(*candidates):
 
 class PixaromaVideoPrompt:
     DESCRIPTION = (
-        "Writes a MiniMax H3 video prompt for you, on your own machine, using a small "
-        "language model you already have. It replaces three separate workflows and about "
+        "Writes a MiniMax H3 video prompt for you, using a small "   # FLOYO: here and below, no own machine or folder
+        "language model on Floyo. It replaces three separate workflows and about "
         "ten nodes with one.\n\n"
         "Type your idea in plain words, pick how long the video should be, and press Run. "
         "The node hands back a finished H3 prompt with all the fields and rules that model "
@@ -305,14 +296,14 @@ class PixaromaVideoPrompt:
         "picture and animates it. Both a first and a last frame means it writes the journey "
         "from one to the other, and it joins the two pictures for you so they can never end "
         "up the wrong way round.\n\n"
-        "The wording it follows lives in the settings, one for each of the three cases, and "
-        "you can edit any of them and put the original back. The length choices live there "
-        "too, because how much to write is the setting that changes the result most.\n\n"
+        "The wording it follows is built in, one for each of the three cases. Every length "
+        "brings its own wording too, because how much to write is the setting that changes "
+        "the result most.\n\n"
         "Wire the frames output into your H3 node so the video is rendered at the same "
         "length the prompt was written for. Getting those two out of step is the easiest "
         "way to spoil a clip.\n\n"
-        "Needs a vision model in your text_encoders folder, because the first-frame modes "
-        "have to see the picture.\n\n"
+        "Needs a vision model, because the first-frame modes have to see the picture. One is "
+        "picked already, and the gear on the node has the others.\n\n"
         "Find it by searching for h3, minimax, prompt, llm, or write prompt."
     )
 
@@ -353,7 +344,9 @@ class PixaromaVideoPrompt:
                     },
                 ),
             },
-            "hidden": {"VideoPromptState": ("STRING", {"default": "{}"})},
+            "hidden": {"VideoPromptState": ("STRING", {"default": "{}"}),
+                       # the model picked on the node, as its own input (js/shared/model_input.mjs)
+                       "clip_name": ("STRING", {"default": ""})},
         }
 
     RETURN_TYPES = ("STRING", "INT", "FLOAT")
@@ -391,8 +384,8 @@ class PixaromaVideoPrompt:
         """
         return formulas_fingerprint()
 
-    def run(self, first_frame=None, last_frame=None, clip=None, VideoPromptState="{}"):
-        st = parse_state(VideoPromptState)
+    def run(self, first_frame=None, last_frame=None, clip=None, VideoPromptState="{}", clip_name=""):
+        st = use_model_input(parse_state(VideoPromptState), clip_name)
         # Coerce BEFORE mode_for, or a junk input silently selects the wrong
         # formula (see _img).
         first_frame = _img(first_frame)
@@ -452,6 +445,7 @@ class PixaromaVideoPrompt:
         else:
             model_name = _resolve_model(st["model"])
             model = _load_clip(model_name, st["clip_type"])
+            forget_with(self, _CLIP_CACHE)  # FLOYO
 
         # BYTE-IDENTICAL to core's TextGenerate.execute, including video and
         # audio. Do NOT wrap this in a try/except TypeError "for safety": every
@@ -481,6 +475,8 @@ class PixaromaVideoPrompt:
                 video=None,
                 audio=None,
             )
+            if repeat_generation(self):   # FLOYO: a list of pictures, as in AI Prompt
+                reset_generation_runtime()
             generated = generate_text(
                 model,
                 tokens,
@@ -508,7 +504,7 @@ class PixaromaVideoPrompt:
                 raise
             raise RuntimeError(
                 "[Pixaroma] Video Prompt: \"%s\" cannot write text - it is "
-                "not a language model.\n" % model_name + _NEEDED
+                "not a language model.\n" % model_name + (_NEEDED if clip is None else _NEEDED_WIRED % "qwen3vl_8b_int8_convrot.safetensors")
             ) from e
         text = model.decode(generated)
         text = text.strip() if isinstance(text, str) else ""

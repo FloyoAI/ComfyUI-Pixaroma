@@ -43,6 +43,17 @@ export function floyoInputFiles(names) {
   return refs.length ? ["__FLOYO_INPUT_FILES__", ...refs].join("\n") : null;
 }
 
+/** The model files one of ComfyUI's own loaders offers, from the node
+ *  definitions the page already has. It is the list that loader shows, so it
+ *  holds what this team may use, and the server's models folder is not read.
+ *  @param {string} nodeClass  @param {string} input
+ *  @returns {Array<string>|null} null when there is no such list */
+export function floyoModelList(nodeClass, input) {
+  const spec = window.LiteGraph?.registered_node_types?.[nodeClass]?.nodeData?.input?.required?.[input];
+  const list = Array.isArray(spec?.[0]) ? spec[0] : spec?.[1]?.options;
+  return Array.isArray(list) ? list.filter((n) => typeof n === "string") : null;
+}
+
 /** FLOYO: an editor's server folder is not where a run happens, and it is
  *  shared by every team. Upload a PNG (data URL or bare base64) through core's
  *  upload instead: Floyo routes it to the team's files and answers with
@@ -132,7 +143,7 @@ export function floyoHide(...els) {
  *  results never reach the canvas. Floyo's parent app queues it instead and
  *  sends the prompt a moment AFTER this returns, so a one-shot setting that the
  *  prompt hooks read must stay set until they have read it.
- *  @param {Array<string>} targets  output node ids to run
+ *  @param {Array<string>} [targets]  output node ids to run; left out = the whole workflow, like Run
  *  @returns {boolean} false when not on Floyo (then queue the normal way) */
 export function floyoQueueRun(targets) {
   const floyo = window.parent !== window ? window.parent.floyo : null;

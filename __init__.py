@@ -76,10 +76,10 @@ from .nodes.node_prompt_pack import NODE_CLASS_MAPPINGS as _MAPS_PROMPT_PACK
 from .nodes.node_prompt_pack import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PROMPT_PACK
 from .nodes.node_prompt_each import NODE_CLASS_MAPPINGS as _MAPS_PROMPT_EACH
 from .nodes.node_prompt_each import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PROMPT_EACH
-# FLOYO-OFF: from .nodes.node_prompt_presets import NODE_CLASS_MAPPINGS as _MAPS_PROMPT_PRESETS
-# FLOYO-OFF: from .nodes.node_prompt_presets import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PROMPT_PRESETS
-# FLOYO-OFF: from .nodes.node_subject_background import NODE_CLASS_MAPPINGS as _MAPS_SUBJECT_BACKGROUND
-# FLOYO-OFF: from .nodes.node_subject_background import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SUBJECT_BACKGROUND
+from .nodes.node_prompt_presets import NODE_CLASS_MAPPINGS as _MAPS_PROMPT_PRESETS
+from .nodes.node_prompt_presets import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PROMPT_PRESETS
+from .nodes.node_subject_background import NODE_CLASS_MAPPINGS as _MAPS_SUBJECT_BACKGROUND
+from .nodes.node_subject_background import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SUBJECT_BACKGROUND
 # FLOYO-OFF: from .nodes.node_remove_background import NODE_CLASS_MAPPINGS as _MAPS_REMOVE_BG
 # FLOYO-OFF: from .nodes.node_remove_background import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_REMOVE_BG
 from .nodes.node_text_overlay import NODE_CLASS_MAPPINGS as _MAPS_TEXT_OVERLAY
@@ -150,8 +150,8 @@ from .nodes.node_krea2_enhancer import NODE_CLASS_MAPPINGS as _MAPS_KREA2_ENHANC
 from .nodes.node_krea2_enhancer import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_KREA2_ENHANCER
 from .nodes.node_seamless_tile import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_TILE
 from .nodes.node_seamless_tile import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SEAMLESS_TILE
-# FLOYO-OFF: from .nodes.node_palette import NODE_CLASS_MAPPINGS as _MAPS_PALETTE
-# FLOYO-OFF: from .nodes.node_palette import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PALETTE
+from .nodes.node_palette import NODE_CLASS_MAPPINGS as _MAPS_PALETTE
+from .nodes.node_palette import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PALETTE
 from .nodes.node_seamless_preview import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_PREVIEW
 from .nodes.node_seamless_preview import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SEAMLESS_PREVIEW
 from .nodes.node_seamless_material import NODE_CLASS_MAPPINGS as _MAPS_SEAMLESS_MATERIAL
@@ -178,12 +178,12 @@ from .nodes.node_load_audio import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_AUD
 # FLOYO-OFF: from .nodes.node_h3_latent_upscale import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_LATENT_UPSCALE
 # FLOYO-OFF: from .nodes.node_h3_timeline import NODE_CLASS_MAPPINGS as _MAPS_H3_TIMELINE
 # FLOYO-OFF: from .nodes.node_h3_timeline import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_H3_TIMELINE
-# FLOYO-OFF: from .nodes.node_video_prompt import NODE_CLASS_MAPPINGS as _MAPS_VIDEO_PROMPT
-# FLOYO-OFF: from .nodes.node_video_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_VIDEO_PROMPT
-# FLOYO-OFF: from .nodes.node_ai_prompt import NODE_CLASS_MAPPINGS as _MAPS_AI_PROMPT
-# FLOYO-OFF: from .nodes.node_ai_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_AI_PROMPT
-# FLOYO-OFF: from .nodes.node_music_prompt import NODE_CLASS_MAPPINGS as _MAPS_MUSIC_PROMPT
-# FLOYO-OFF: from .nodes.node_music_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_MUSIC_PROMPT
+from .nodes.node_video_prompt import NODE_CLASS_MAPPINGS as _MAPS_VIDEO_PROMPT
+from .nodes.node_video_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_VIDEO_PROMPT
+from .nodes.node_ai_prompt import NODE_CLASS_MAPPINGS as _MAPS_AI_PROMPT
+from .nodes.node_ai_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_AI_PROMPT
+from .nodes.node_music_prompt import NODE_CLASS_MAPPINGS as _MAPS_MUSIC_PROMPT
+from .nodes.node_music_prompt import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_MUSIC_PROMPT
 from .nodes.node_load_3d import NODE_CLASS_MAPPINGS as _MAPS_LOAD_3D
 from .nodes.node_load_3d import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_3D
 from .nodes.node_save_3d import NODE_CLASS_MAPPINGS as _MAPS_SAVE_3D
@@ -247,8 +247,8 @@ NODE_CLASS_MAPPINGS = {
     **_MAPS_PROMPT_FROM_LIST,
     **_MAPS_PROMPT_PACK,
     **_MAPS_PROMPT_EACH,
-    # FLOYO-OFF: **_MAPS_PROMPT_PRESETS,
-    # FLOYO-OFF: **_MAPS_SUBJECT_BACKGROUND,
+    **_MAPS_PROMPT_PRESETS,
+    **_MAPS_SUBJECT_BACKGROUND,
     **_MAPS_UTILS,
     **_MAPS_SHOW_TEXT,
     # FLOYO-OFF: **_MAPS_REMOVE_BG,
@@ -286,7 +286,7 @@ NODE_CLASS_MAPPINGS = {
     # FLOYO-OFF: **_MAPS_KREA_LORA_CONVERT,
     **_MAPS_KREA2_ENHANCER,
     **_MAPS_SEAMLESS_TILE,
-    # FLOYO-OFF: **_MAPS_PALETTE,
+    **_MAPS_PALETTE,
     **_MAPS_SEAMLESS_PREVIEW,
     **_MAPS_SEAMLESS_MATERIAL,
     **_MAPS_SEAMLESS_BORDER,
@@ -303,9 +303,9 @@ NODE_CLASS_MAPPINGS = {
     # FLOYO-OFF: **_MAPS_H3_LONG_VIDEO,
     # FLOYO-OFF: **_MAPS_H3_LATENT_UPSCALE,
     # FLOYO-OFF: **_MAPS_H3_TIMELINE,
-    # FLOYO-OFF: **_MAPS_VIDEO_PROMPT,
-    # FLOYO-OFF: **_MAPS_AI_PROMPT,
-    # FLOYO-OFF: **_MAPS_MUSIC_PROMPT,
+    **_MAPS_VIDEO_PROMPT,
+    **_MAPS_AI_PROMPT,
+    **_MAPS_MUSIC_PROMPT,
     **_MAPS_TEXT_MATCH,
     **_MAPS_IMAGE_GRID,
     # FLOYO-OFF: **_MAPS_LOAD_TEXTS_FOLDER,
@@ -347,8 +347,8 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **_NAMES_PROMPT_FROM_LIST,
     **_NAMES_PROMPT_PACK,
     **_NAMES_PROMPT_EACH,
-    # FLOYO-OFF: **_NAMES_PROMPT_PRESETS,
-    # FLOYO-OFF: **_NAMES_SUBJECT_BACKGROUND,
+    **_NAMES_PROMPT_PRESETS,
+    **_NAMES_SUBJECT_BACKGROUND,
     **_NAMES_UTILS,
     **_NAMES_PAINT,
     **_NAMES_PREVIEW,
@@ -390,7 +390,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     # FLOYO-OFF: **_NAMES_KREA_LORA_CONVERT,
     **_NAMES_KREA2_ENHANCER,
     **_NAMES_SEAMLESS_TILE,
-    # FLOYO-OFF: **_NAMES_PALETTE,
+    **_NAMES_PALETTE,
     **_NAMES_SEAMLESS_PREVIEW,
     **_NAMES_SEAMLESS_MATERIAL,
     **_NAMES_SEAMLESS_BORDER,
@@ -407,9 +407,9 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     # FLOYO-OFF: **_NAMES_H3_LONG_VIDEO,
     # FLOYO-OFF: **_NAMES_H3_LATENT_UPSCALE,
     # FLOYO-OFF: **_NAMES_H3_TIMELINE,
-    # FLOYO-OFF: **_NAMES_VIDEO_PROMPT,
-    # FLOYO-OFF: **_NAMES_AI_PROMPT,
-    # FLOYO-OFF: **_NAMES_MUSIC_PROMPT,
+    **_NAMES_VIDEO_PROMPT,
+    **_NAMES_AI_PROMPT,
+    **_NAMES_MUSIC_PROMPT,
     **_NAMES_TEXT_MATCH,
     **_NAMES_IMAGE_GRID,
     # FLOYO-OFF: **_NAMES_LOAD_TEXTS_FOLDER,
@@ -427,14 +427,11 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 # Converter), show server stats (Monitor) or unload models on a shared GPU (Free
 # VRAM).
 #
-# New in 1.4.287 and not yet tested on Floyo: Palette, Subject and Background
-# and Prompt Presets.
-#
 # Off until they work on Floyo: Load Video Frame (its frame scrubber gets no
 # video info), XY Plot (runs one job per cell and builds the grid on the server),
-# AI Prompt, Video Prompt, Music Prompt and LoRA Loader (they pick models inside
-# their own state, so Floyo never fetches the model), Remove Background (looks in
-# a model folder Floyo does not fill) and the 4 H3 nodes.
+# LoRA Loader (it picks its files inside its own state, so Floyo never fetches
+# them), Remove Background (looks in a model folder Floyo does not fill) and the
+# 4 H3 nodes.
 
 # web directory for loading js files
 WEB_DIRECTORY = "./js"
