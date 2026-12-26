@@ -868,7 +868,10 @@ function renderPanel(node, body) {
       "The list of models could not be read: " + (MODELS.error || "unknown error")));
   } else if (!MODELS.models.length) {
     body.appendChild(el("div", "pix-mps-note is-warn",
-      "There is nothing in your ComfyUI/models/text_encoders folder yet."));
+      "There are no models in the list. Reload the page to try again.")); // FLOYO: no model folder
+  } else if (slotConnected(node, "clip")) { // FLOYO: as in AI Prompt and Video Prompt
+    body.appendChild(el("div", "pix-mps-note",
+      "A model is wired into the clip input, so it is used instead of this one."));
   } else {
     body.appendChild(el("div", "pix-mps-note",
       "This node only reads and writes words, so it does NOT need a vision "

@@ -1,4 +1,5 @@
 // Prompt Presets Pixaroma - help for the toolbar ? and the Help browser. Plain words, no em dashes.
+// FLOYO: presets of your own, favorites and hidden presets cannot be saved here, so the parts about them are left out.
 export const PROMPT_PRESETS_HELP = {
   title: "Prompt Presets Pixaroma",
   tagline: "Ready-made prompts you pick instead of write, each with a picture.",
@@ -16,13 +17,13 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "Picking a preset",
       body:
-        "Choose a Category, then a Preset. The presets of a category are listed A to Z (the gallery can switch "
-        + "to Our order). The arrows step through the category.\n\n"
+        "Choose a Category, then a Preset. The presets of a category are listed A to Z. "
+        + "The arrows step through the category.\n\n"
         + "At the top of the Category list, All presets puts every category in one list (the arrows then walk "
-        + "all of them), next to Favorites and Recent.\n\n"
+        + "all of them), next to Recent.\n\n"
         + "The search box at the top of the node searches every category at once: type a word (pencil, neon, "
         + "film) and pick from the list, or press Enter for the first one. Accents do not matter (acuarela also "
-        + "finds acuarelă), so presets you write in any language are found.\n\n"
+        + "finds acuarelă).\n\n"
         + "The small picture shows what that preset makes. Click it for a big view with the full text.\n\n"
         + "Beside the picture, under the buttons: Works on: Ideogram, Klein 9B, Ming, Krea means we tested that "
         + "preset on those models and it works on very different subjects (a face, a landscape, a car). Hover the "
@@ -31,7 +32,7 @@ export const PROMPT_PRESETS_HELP = {
         + "for example a glass style that turns a face into glass but leaves a car as it is. Best for people "
         + "and animals means the style is made for characters (chibi, plush, action figure); on a landscape or "
         + "a building it does less.\n\n"
-        + "Browse opens the gallery: every preset with its picture, a search, Favorites and Recent at the top.",
+        + "Browse opens the gallery: every preset with its picture, a search, and Recent at the top.",
     },
     {
       heading: "Text to image or Edit",
@@ -78,7 +79,7 @@ export const PROMPT_PRESETS_HELP = {
         + "or with. Leave it empty and the style decides: drawn and graphic styles (drawing, print, comics, 3D, "
         + "pixel art) use a plain one-color background; paintings, photo looks, film and fantasy use a place that fits the "
         + "subject and the mood. A drawn or graphic style can bring its own background instead, like the soft gradient or "
-        + "colored ground of the pictures it comes from (your own presets too: Fallback background in the preset editor). "
+        + "colored ground of the pictures it comes from. "
         + "The box says which one in grey. Nothing is added when your Subject already says where it is. "
         + "The node knows place words in English only; in another language, write the place in the Background box.\n\n"
         + "Some presets start with a background of their own, because they look best on a plain one (stickers, "
@@ -107,8 +108,8 @@ export const PROMPT_PRESETS_HELP = {
         + "row then says Random from Painting, and the text under the picture says which style is fixed and which "
         + "is random. With All on, every preset gets its own random second style. Click the dice again to keep the "
         + "last one.\n\n"
-        + "Mixing works in Text to image, with the styles. Edit prompts, and a preset of your own that has its own "
-        + "sentence, cannot be mixed: the button is then grey and says why. A second style that cannot be used "
+        + "Mixing works in Text to image, with the styles. Edit prompts "
+        + "cannot be mixed: the button is then grey and says why. A second style that cannot be used "
         + "right now stays on the node, marked (not used).",
     },
     {
@@ -129,7 +130,7 @@ export const PROMPT_PRESETS_HELP = {
         + "pick? Click This one to keep it.\n\n"
         + "All runs every preset of the category in ONE Run, one picture each, one after another (it uses no "
         + "more memory than one picture). Wire the name output into Image Grid's names input for a labelled "
-        + "sheet. All works on Favorites too, so you can make your own set. One Run makes at most 150 pictures, "
+        + "sheet. One Run makes at most 150 pictures, "
         + "so All is greyed out while the list is All presets: pick a category first.\n\n"
         + "Careful when two Prompt Presets nodes are chained (one wired into the other's subject): if both run "
         + "All you get every pair, 40 x 40 = 1,600 pictures in one Run, and the names come from the second "
@@ -138,27 +139,8 @@ export const PROMPT_PRESETS_HELP = {
     {
       heading: "Your own presets",
       body:
-        "In the gallery: + New preset, or a card's menu (the three dots, or right-click the card): Edit, "
-        + "Duplicate, Hide, Back to original, Delete. To put a preset in a category of your own, pick + New category at the top of its "
-        + "Category list and type the name: it is made when you save, under Mine (or use + New category in the "
-        + "gallery's left column). Editing one of ours keeps your version in its place; Back to original brings ours "
-        + "back.\n\n"
-        + "Hide takes a preset (card menu) or a whole category (Hide category, or right-click it) out of the "
-        + "node's lists, the gallery and search, without deleting it. Everything hidden is under Hidden in the "
-        + "gallery's left column, below Recent: right-click a card there for Show again, or a (hidden) category "
-        + "for Show category.\n\n"
-        + "Templates (above a category's cards) changes the words around the style for every preset of that "
-        + "category at once; for a category of yours it also renames it. Right-click a category in the left "
-        + "column for the same actions: Rename and templates, Hide category, and for your own categories Delete "
-        + "category (red; it asks first, and Undo brings it back).\n\n"
-        + "Everything you add or change is kept in one file in your ComfyUI user folder "
-        + "(user/pixaroma/prompt_presets.json), so updates of the node never touch it. When an update drops one "
-        + "of our presets or categories, your edited copy and your own presets in it stay (a dropped category is "
-        + "then listed under Mine).\n\n"
-        + "Export saves everything of yours, or one category, to a file. Import always shows what is inside first. "
-        + "Every preset you import is added as your own, also your edited copies of ours. Favorites, Hidden and "
-        + "changed Templates are listed apart and not ticked: tick them when the file is your own backup. They are "
-        + "added to what you have, and nothing of yours is replaced unless you choose Replace mine.",
+        "Presets of your own and favorites cannot be saved on Floyo yet. To keep a wording of your own, press Copy "
+        + "prompt, paste it into a Text Pixaroma or Prompt Pixaroma node and change it there. Your workflow keeps it.",
     },
     {
       heading: "When we improve a preset",

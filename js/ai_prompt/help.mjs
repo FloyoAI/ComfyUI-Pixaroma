@@ -5,10 +5,12 @@
 // It deliberately covers the two questions that are impossible to answer by
 // looking at the node - what a duplicate carries, and whether two nodes load
 // the model twice - because getting either wrong wastes real time and memory.
+//
+// FLOYO: the parts about an own machine, a model folder, downloads and presets of your own are rewritten or left out.
 
 export const AI_PROMPT_HELP = {
   title: "AI Prompt Pixaroma",
-  tagline: "Run a language model on your own machine with an instruction you save on the node.",
+  tagline: "Run a language model with an instruction you save on the node.",
   sections: [
     {
       heading: "What it does",
@@ -19,8 +21,8 @@ export const AI_PROMPT_HELP = {
         + "and it stays on the node, so the node becomes a step that always does the "
         + "same job: describe a photo, rewrite a prompt in another style, turn a rough "
         + "note into a finished one.\n\n"
-        + "Everything runs on your own machine using a model in your ComfyUI "
-        + "models/text_encoders folder. No account, no key, nothing sent anywhere.\n\n"
+        + "The model runs on Floyo, as a part of your workflow. You pick it from the "
+        + "gear on the node.\n\n"
         + "It is the general-purpose sister of Video Prompt Pixaroma. That one knows "
         + "about MiniMax H3 and gives you durations and a frame count. This one knows "
         + "about nothing in particular, which is what lets you point it at any job.",
@@ -145,7 +147,7 @@ export const AI_PROMPT_HELP = {
         + "It also means a workflow you share carries its instructions with it, so "
         + "whoever opens it sees the same wording you used.\n\n"
         + "This is the one real difference from Video Prompt Pixaroma, whose "
-        + "formulas are shared files: change one there and every copy changes.",
+        + "formulas come with the node and are the same in every copy.",
     },
     {
       heading: "Two nodes, one model: does it load twice?",
@@ -185,18 +187,14 @@ export const AI_PROMPT_HELP = {
         + "AND the settings it was measured at.\n\n"
         + "It also remembers which model it was written for. If you have that "
         + "model it is chosen for you; if you do not, the line under the picker "
-        + "says so in amber and your own model is left alone, so a preset from "
-        + "somebody else's machine can never point this node at something that "
-        + "is not there.\n\n"
+        + "says so in amber and your own model is left alone, so a preset can never "
+        + "point this node at something that is not there.\n\n"
         + "Everything below is in the settings, under Presets.",
       defs: [
         ["Pick one from the list", "Fills in the formula, the temperature and the sampling values in one go. Turn off \"Bring its settings too\" first if you want the wording only."],
-        ["The orange and grey dots", "An orange dot means the preset ships with Pixaroma. A grey one means you saved it yourself. The picker row at the top wears the same dot, so it says which kind is loaded without being opened."],
         ["Type to filter", "The box at the top of the list narrows it as you type. Every word you type has to appear in the name but the order does not matter, so \"krea image\" finds the image one. When one name is left, Enter loads it."],
-        ["All, Pixaroma, Mine", "The three buttons under the filter show everything, only the ones that ship with Pixaroma, or only your own, with a count on each. Mine stays greyed out until you have saved one."],
         ["Hover a name", "Shows which model it was written for, whether you have that model, and its temperature. All before you load it."],
-        ["Save current", "Keeps whatever this node has right now under a name you choose, so your own recipes sit in the same list. After changing one of your own presets, its name is already filled in: press Enter to update it, or type a new name to keep both."],
-        ["Deleting one", "Hover a name in the list and a ✕ appears at the end of the row. It works on your own presets and asks first, because they are files on disk. On the ones that ship with Pixaroma it is greyed out: those come back with every update, so they cannot be deleted."],
+        ["Keeping your own", "Presets of your own cannot be saved on Floyo yet. The formula and the settings stay on the node, so your workflow keeps them, and Export writes them to a file you can Import into another node."],
         ["Reset", "On the Advanced sampling line. Puts the sampling values back to the defaults and leaves your formula and model alone. It covers everything a preset can carry, so the Behaviour switches at the bottom go back too, except Faster writing (MTP), which is about your graphics card and is never reset. It wakes up only when something has really changed, and its tooltip names what."],
       ],
     },
@@ -216,26 +214,15 @@ export const AI_PROMPT_HELP = {
       ],
     },
     {
-      heading: "Where your presets are kept",
+      heading: "The presets in the list",
       body:
-        "The list holds two kinds, and a dot on each name says which: orange for "
-        + "the ones that ship with Pixaroma, grey for your own. The buttons under "
-        + "the filter can show just one kind or the other.\n\n"
-        + "The ones that ship with Pixaroma are on every machine that installs "
-        + "it, so a formula like Krea 2 is already there for everybody and you "
-        + "never need to send it to anyone. New ones arrive with a Pixaroma "
+        "Everybody has the same list, so a formula like Krea 2 is already there and "
+        + "you never need to send it to anyone. New ones arrive with a Pixaroma "
         + "update.\n\n"
-        + "Your own are kept together in one file:\n"
-        + "`ComfyUI/user/pixaroma/ai_prompt_presets.json`\n"
-        + "That sits outside the plugin folder, so updating or reinstalling "
-        + "Pixaroma cannot wipe them, and it is the one file to copy when you "
-        + "move to another machine.\n\n"
-        + "A recipe you import that arrives with a name is added to that list by "
-        + "itself, so it is there next time too. The file it came from is "
-        + "ordinary readable text: you can open it in Notepad and change the "
-        + "temperature by hand. And a plain .txt with no header still loads as "
-        + "the formula on its own, exactly as it always did, so older exports "
-        + "and any prompt you already had lying around still work.",
+        + "A recipe you export is ordinary readable text: you can open it in Notepad "
+        + "and change the temperature by hand. And a plain .txt with no header still "
+        + "loads as the formula on its own, so any prompt you already had lying "
+        + "around works too.",
       defs: [
         ["The name in brackets", "Every preset ends with the model it was written and measured on, so you can see that before you load it. They are not fussy: a formula tuned on one Qwen3-VL build behaves the same on the others. Only the Gemma 4 one genuinely needs its model, because nothing else here can hear."],
         ["Video - prompt from a video (Gemma 4 E4B)", "Watches a clip and writes the video prompt that would make one like it: the medium, what HAPPENS from beginning to end, and what the camera does. Wire Load Video Pixaroma into the video input. Frames are read as 24fps and sampled one per second, so load a few seconds rather than a whole clip."],
@@ -308,15 +295,12 @@ export const AI_PROMPT_HELP = {
     // (help-browser.md #7), so writing one as well prints the same thing
     // twice and the two copies drift apart the first time an input changes.
     {
-      heading: "What you need installed",
+      heading: "Which model to pick",
       body:
-        "One language model in ComfyUI/models/text_encoders. For anything that has "
-        + "to look at a picture it must be a vision model.\n\n"
-        + "A good all-round choice is "
-        + "`qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors`, about 10 GB, for cards "
-        + "with 12 GB or more. Take it from the comfyui folder of that repository, "
-        + "not the root: the root holds the raw model, which ComfyUI cannot load as a "
-        + "text encoder. For an 8 GB card use the 4B build instead.\n\n"
+        "There is nothing to install: the gear on the node lists the models Floyo has. "
+        + "For anything that has to look at a picture it must be a vision model.\n\n"
+        + "A good all-round choice is `qwen3vl_8b_int8_convrot.safetensors`. "
+        + "`qwen3vl_4b_fp8_scaled.safetensors` is smaller and quicker.\n\n"
         + "The shipped formulas were written and measured on Qwen3-VL 4B builds, "
         + "which is why each preset names one. They are not fussy: the same wording "
         + "was checked on the 8B and on both 4B builds and behaves the same. So when "
@@ -332,7 +316,7 @@ export const AI_PROMPT_HELP = {
         ["It hands back my own words unchanged", "No model is chosen, or there is nothing to send. The banner says which."],
         ["It describes a picture it cannot have seen", "The model is text-only. It accepts the picture and ignores it, silently. Pick one the list does NOT mark with \"(no vision)\". That mark is a guess from the filename, since ComfyUI only knows a model's abilities from inside the file, so treat it as a hint rather than a verdict."],
         ["It answers about audio or video but describes the wrong thing", "The model cannot hear or watch. Only Gemma 4 can, and the list marks it \"(sees + hears)\". Every other model takes the audio or the frames, ignores them and answers anyway. A Qwen3-VL can see a still picture, which is a different thing from watching a clip."],
-        ["ComfyUI stops responding while reading a video", "Load fewer frames. Set Max frames on Load Video to a few seconds' worth, since the frames are sampled one per second anyway and more of them buy nothing. Loading the same clip repeatedly in quick succession has been seen to lock the server, which needs a restart."],
+        ["ComfyUI stops responding while reading a video", "Load fewer frames. Set Max frames on Load Video to a few seconds' worth, since the frames are sampled one per second anyway and more of them buy nothing."],
         ["Run does nothing and the text never changes", "The seed is Fixed and nothing else changed, so ComfyUI is serving the cached answer. That is the point of Fixed. Press Re-roll, or switch the seed to R."],
         ["It writes far too much", "Say a length in the formula, and lower Max len in the settings so it cannot run on."],
         ["It repeats my formula back at me, or ignores it", "The temperature is too high for the model. Try 0.3. Small models especially need it, and this single setting is the difference between a formula working and looking broken."],
@@ -341,7 +325,7 @@ export const AI_PROMPT_HELP = {
         ["Every run reloads the model", "Two nodes in the workflow are using different models. Give them the same one if you can."],
         ["It got the words in the picture wrong", "The model reads one large piece of text reliably, and guesses at several smaller ones: a menu reading PLAY, SETTINGS, EXIT came back as PAY, SHEETS, EAT. It never says it is unsure, so a wrong word looks like a right one. A bigger model does not help, and nor does asking it to read carefully; both were tried. If the words matter, read them in the prompt before you Run, and to correct them press Copy, paste into a Text Pixaroma node, fix the words there and wire that into your text encoder."],
         ["I typed in Your idea with the image preset and it changed nothing", "That preset's strongest rule is to describe only what is really in the picture, so it overrules you, which is what stops it inventing things. A change of medium does land, so \"as a watercolour painting\" works. To change what is IN the picture, leave the idea empty and send this node's text into a second AI Prompt node whose formula is the change you want."],
-        ["A workflow somebody sent me says the model is not in my text_encoders folder", "A workflow carries the model's NAME, not the model itself. Either download that file, or open the settings and pick one you already have. Everything else, the formula and all the settings, came with the workflow and is already there."],
+        ["A workflow somebody sent me says the model is not in the list", "A workflow carries the model's NAME, not the model itself. Open the settings and pick one from the list. Everything else, the formula and all the settings, came with the workflow and is already there."],
         ["The line under the answer says the formula went in the prompt", "Send the formula as a system message is on, but this run could not use one: the model has no system message, Use the model's own template is off, or there was nothing to send besides the formula. The run still worked, with the formula inside the prompt as usual. The amber line says which."],
         ["A run stops with a CUDA error such as \"illegal memory access\"", "Open the settings and turn off Faster writing (MTP), under Behaviour. Some models (several Qwen3.5 files) carry an extra MTP part that writes a few words ahead, and on some cards and model files that crashes. Off writes a little slower and gives the same kind of answer. It is the same as setting mtp to off on ComfyUI's Generate Text node, and presets never turn it back on."],
         ["The settings panel will not close", "Click the gear again, press Escape, or click the canvas."],

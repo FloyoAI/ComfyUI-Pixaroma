@@ -60,7 +60,7 @@ class PixaromaMusicPrompt:
         "describing how the song should SOUND, and the lyrics that get sung. Wire both "
         "straight into MiniMax Music 3, and the duration output into its max_duration, "
         "so the song is given exactly the time the words were written for.\n\n"
-        "It runs a language model you already have, on your own machine, twice on one "
+        "It runs a language model on Floyo, twice on one "   # FLOYO: not an own machine
         "load. The wording of both instructions is built in and was measured rather "
         "than guessed, so there is no formula to write: you type the idea and set the "
         "length, and the controls do the rest.\n\n"

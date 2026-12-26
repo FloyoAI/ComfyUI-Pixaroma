@@ -264,7 +264,7 @@ export function buildFace() {
   // Browse / star / Copy and One / Random / All sit BESIDE the picture (12-15): the boxes take the full width
   // under it, so a long subject has room.
   const act = h("div", "pix-presets-actions");
-  const browse = h("button", "pix-presets-btn", { text: "Browse", title: "Open the gallery: every preset with its picture, search, your own presets" });
+  const browse = h("button", "pix-presets-btn", { text: "Browse", title: "Open the gallery: every preset with its picture, and a search" }); // FLOYO: no presets of your own
   const fav = h("button", "pix-presets-btn pix-presets-icon", { title: "Add to Favorites", "aria-label": "Favorite", text: "☆" });
   const copy = h("button", "pix-presets-btn", { title: "Copy the finished prompt (for ChatGPT, Gemini or any other tool)", "aria-label": "Copy prompt" });
   copy.append("Copy", h("span", "pix-presets-copy-more", { text: "prompt" }));   // the button's 4px gap is the space

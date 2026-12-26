@@ -365,7 +365,7 @@ def generate_text(clip, tokens, **kwargs):
 
 class PixaromaAIPrompt:
     DESCRIPTION = (
-        "Runs a language model you already have, on your own machine, using an "
+        "Runs a language model on Floyo, using an "   # FLOYO: here and below, no own machine and no model folder
         "instruction you save on the node. Wire in a picture, a video, some audio or "
         "text, type an idea, and it hands back text. Wiring a picture adds a slot "
         "for another one, up to 8, each seen at its own size.\n\n"
@@ -382,8 +382,8 @@ class PixaromaAIPrompt:
         "library: @name drops in a saved phrase, *Category picks a random one from a "
         "group, and #name picks a random line. They are swapped for real words before "
         "the model is asked anything. Press Tags on the node to open the library.\n\n"
-        "Nothing is sent anywhere. It needs a model in your text_encoders folder, and "
-        "a vision model if it has to look at a picture.\n\n"
+        "Pick the model from the gear on the node: a vision model if it has to look at "
+        "a picture.\n\n"
         "Find it by searching for ai, prompt, llm, caption, or rewrite."
     )
 

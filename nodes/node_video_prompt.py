@@ -285,8 +285,8 @@ def _first_image(*candidates):
 
 class PixaromaVideoPrompt:
     DESCRIPTION = (
-        "Writes a MiniMax H3 video prompt for you, on your own machine, using a small "
-        "language model you already have. It replaces three separate workflows and about "
+        "Writes a MiniMax H3 video prompt for you, using a small "   # FLOYO: here and below, no own machine or folder
+        "language model on Floyo. It replaces three separate workflows and about "
         "ten nodes with one.\n\n"
         "Type your idea in plain words, pick how long the video should be, and press Run. "
         "The node hands back a finished H3 prompt with all the fields and rules that model "
@@ -296,14 +296,14 @@ class PixaromaVideoPrompt:
         "picture and animates it. Both a first and a last frame means it writes the journey "
         "from one to the other, and it joins the two pictures for you so they can never end "
         "up the wrong way round.\n\n"
-        "The wording it follows lives in the settings, one for each of the three cases, and "
-        "you can edit any of them and put the original back. The length choices live there "
-        "too, because how much to write is the setting that changes the result most.\n\n"
+        "The wording it follows is built in, one for each of the three cases. Every length "
+        "brings its own wording too, because how much to write is the setting that changes "
+        "the result most.\n\n"
         "Wire the frames output into your H3 node so the video is rendered at the same "
         "length the prompt was written for. Getting those two out of step is the easiest "
         "way to spoil a clip.\n\n"
-        "Needs a vision model in your text_encoders folder, because the first-frame modes "
-        "have to see the picture.\n\n"
+        "Needs a vision model, because the first-frame modes have to see the picture. One is "
+        "picked already, and the gear on the node has the others.\n\n"
         "Find it by searching for h3, minimax, prompt, llm, or write prompt."
     )
 

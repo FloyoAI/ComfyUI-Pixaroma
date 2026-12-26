@@ -612,8 +612,8 @@ function renderPanel(node, body) {
 
   if (!DATA.ok) {
     const err = el("div", "pix-vpp-missing",
-      "Could not reach the server, so the formulas cannot be shown. " +
-      "The node will still run with whatever is on disk.");
+      "Could not reach the server, so this panel is not complete. " + // FLOYO: the formulas are not shown here
+      "The node still runs. Reload the page to try again.");
     body.appendChild(err);
   }
 
@@ -646,8 +646,8 @@ function renderPanel(node, body) {
       + "not matter. Unplug the wire to choose here again."));
   } else if (models.length && !hasModelFile(models, st.model)) {
     body.appendChild(el("div", "pix-vpp-note",
-      "\"" + st.model + "\" is not in your text_encoders folder, so the node "
-      + "picks the best vision model it can find. Choose one here to be sure."));
+      "\"" + st.model + "\" is not in the list of models, so the node " // FLOYO: no model folder
+      + "uses another vision model. Choose one here to be sure."));
   } else if (!clipWired && !looksVision(st.model)) {
     // The silent failure this warns about: a text-only model accepts the image
     // argument and ignores it, so the first-frame modes describe nothing.

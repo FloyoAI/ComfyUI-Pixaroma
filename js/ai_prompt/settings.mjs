@@ -1254,7 +1254,7 @@ function renderPanel(node, body) {
 
   if (!MODELS.ok) {
     body.appendChild(el("div", "pix-app-note",
-      "Could not read your text_encoders folder, so this list may be incomplete."));
+      "The list of models could not be read. Reload the page to try again.")); // FLOYO: no model folder
   } else if (clipWired) {
     body.appendChild(el("div", "pix-app-note plain",
       "Free VRAM is skipped while a model is wired in — that one belongs to the "
@@ -1265,8 +1265,8 @@ function renderPanel(node, body) {
       + "working state, not an error."));
   } else if (!hasModelFile(MODELS.models, st.model)) {
     body.appendChild(el("div", "pix-app-note",
-      "\"" + st.model + "\" is not in your text_encoders folder. The node will "
-      + "stop with a message until you pick one that is."));
+      "\"" + st.model + "\" is not in the list of models. The node will " // FLOYO: no model folder
+      + "stop with a message until you pick another one above."));
   } else if (!looksVision(st.model)) {
     body.appendChild(el("div", "pix-app-note",
       "That does not look like a vision model, so it cannot see pictures. Fine "
@@ -1561,8 +1561,10 @@ function renderPanel(node, body) {
           patch.model = hint;
         }
         set(patch);
-      }, { markVision: false, filterFrom: 2, kinds: PRESET_KINDS,
+      }, { markVision: false, filterFrom: 2,
            filterHint: "Filter, e.g. krea image",
+           // FLOYO: no presets of your own, so nothing to tell apart and nothing to delete
+           ...(FLOYO_SHARED_SERVER ? {} : { kinds: PRESET_KINDS,
            // Delete lives ON the row, which is what the user asked for: "for
            // pixaroma ones why you just not gray out delete and leave it only
            // for the custom ones". A shipped row still shows the ✕, dimmed and
@@ -1593,9 +1595,9 @@ function renderPanel(node, body) {
                return true;
              },
              after: () => presetRows(),
-           } });
+           } }) });
     },
-    { dot: presetDot(loaded),
+    { dot: FLOYO_SHARED_SERVER ? null : presetDot(loaded),
       title: "Load a saved formula, with the settings it was measured at. "
              + "Type to filter the list, and hover a name to see which model it "
              + "was written for." },
