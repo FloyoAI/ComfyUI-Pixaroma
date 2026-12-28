@@ -5,6 +5,7 @@
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
 import * as SHARED from "../shared/index.mjs";   // `* as`: a stale cached module gives undefined, not a link error
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
 
 let LIB = null;          // { ours, user, userError }
 let loading = null;
@@ -285,6 +286,10 @@ let saving = Promise.resolve();
 // mutate(copy) changes a deep copy of the user file; returns false to cancel. Saves are queued, so
 // two quick clicks never send the same rev twice.
 export function saveUser(mutate) {
+  if (FLOYO_SHARED_SERVER) { // FLOYO: one server for many teams, so there is no personal presets file
+    toast("Your own presets and favorites cannot be saved on Floyo yet.");
+    return Promise.resolve(false);
+  }
   const run = async () => {
     if (!LIB || LIB.failed) await loadLibrary();
     if (LIB.failed) { toast("The presets could not be loaded, so nothing can be saved yet.", "error"); return false; }

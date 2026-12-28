@@ -42,6 +42,7 @@ import { askConfirm, askName, openEditor, sayIt } from "../ai_prompt/settings.mj
 import { followNode, getNodeScreenRect, makeDraggable, placeBeside } from "../shared/node_panel.mjs";
 import { formatModelSize } from "../shared/utils.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
+import { FLOYO_SHARED_SERVER, floyoHide } from "../shared/floyo.mjs";
 import {
   ACC,
   createAccentSection,
@@ -601,11 +602,15 @@ function buildFormulaSet(node, body) {
     // The one state that needs explaining: they have changed the wording and
     // not saved it, so no name describes what the node is doing.
     wrap.appendChild(el("div", "pix-mps-note",
-      "This wording is not one of the saved sets. Save as keeps it under a name "
+      FLOYO_SHARED_SERVER ? "This wording is not one of the sets. It is kept in your workflow. "
+        + "Pick a set above to go back to it."
+      : "This wording is not one of the saved sets. Save as keeps it under a name "
       + "of your own, or pick a set above to go back to it."));
   } else {
     wrap.appendChild(el("div", "pix-mps-note",
-      "An orange dot ships with Pixaroma, a grey one is yours. Each set is "
+      FLOYO_SHARED_SERVER ? "Each set is measured on one language model, so on a different one "
+        + "pick the closest and change it below."
+      : "An orange dot ships with Pixaroma, a grey one is yours. Each set is "
       + "measured on one language model, so on a different one pick the closest, "
       + "change it below, then Save as."));
     // ONE line about the model this set was measured on, and it goes amber only
@@ -728,6 +733,7 @@ function buildFormulaSet(node, body) {
     if (fresh.ok || !SETS.ok) SETS = fresh;
     renderPanel(node, body);
   });
+  floyoHide(acts); // FLOYO: no sets of your own on a shared server
   acts.append(saveAs, del);
   wrap.appendChild(acts);
 
@@ -862,7 +868,10 @@ function renderPanel(node, body) {
       "The list of models could not be read: " + (MODELS.error || "unknown error")));
   } else if (!MODELS.models.length) {
     body.appendChild(el("div", "pix-mps-note is-warn",
-      "There is nothing in your ComfyUI/models/text_encoders folder yet."));
+      "There are no models in the list. Reload the page to try again.")); // FLOYO: no model folder
+  } else if (slotConnected(node, "clip")) { // FLOYO: as in AI Prompt and Video Prompt
+    body.appendChild(el("div", "pix-mps-note",
+      "A model is wired into the clip input, so it is used instead of this one."));
   } else {
     body.appendChild(el("div", "pix-mps-note",
       "This node only reads and writes words, so it does NOT need a vision "

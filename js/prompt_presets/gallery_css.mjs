@@ -1,5 +1,7 @@
 // Prompt Presets gallery styles (pixaroma-ui tokens: 4 px controls, 6-8 px windows, #1d1d1d / #444 idle,
 // accent border on hover, accent fill when selected; NO backticks or // comments inside this literal, UI#36).
+import { FLOYO_SHARED_SERVER } from "../shared/floyo.mjs";
+
 const A = "var(--pix-acc,#f66744)";
 export const GALLERY_CSS = `
 .pix-pgal{position:fixed;inset:0;z-index:10030;background:rgba(0,0,0,.6);font-family:'Segoe UI',system-ui,sans-serif;
@@ -114,4 +116,7 @@ export const GALLERY_CSS = `
 .pix-pgal-imp{display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto;border:1px solid #333;border-radius:4px;padding:6px}
 .pix-pgal-imp label{flex-direction:row !important;align-items:center;gap:8px !important;color:#ddd !important;font-size:13px !important}
 .pix-pgal-imp input{accent-color:${A}}
-`;
+` + (FLOYO_SHARED_SERVER ? `
+.pix-pgal :is([data-a=new],[data-a=import],[data-a=export],[data-a=newcat],[data-cat=fav],.pix-pgal-star,.pix-pgal-chips,.pix-pgal-ord,
+  .pix-pgal-h-b,.pix-pgal-grp:has(+ .pix-pgal-newcat)){display:none}
+` : "");   // FLOYO: nothing of your own is saved on a shared server, so the controls for it are not shown

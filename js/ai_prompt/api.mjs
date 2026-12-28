@@ -9,6 +9,7 @@
 // would look permanently stale after somebody renames a file.
 
 import { pixApiUrl } from "../shared/api_url.mjs";
+import { FLOYO_SHARED_SERVER, floyoModelList } from "../shared/floyo.mjs";
 
 /**
  * { ok, models: [...], error? }
@@ -78,6 +79,10 @@ export function deletePreset(name) {
 }
 
 export async function fetchModels() {
+  if (FLOYO_SHARED_SERVER) { // FLOYO: the models ComfyUI's own Load CLIP offers
+    const models = floyoModelList("CLIPLoader", "clip_name");
+    return { ok: !!models, models: models || [], sizes: {}, error: models ? null : "Load CLIP has no list" };
+  }
   try {
     const res = await fetch(pixApiUrl("/pixaroma/api/ai_prompt/models"), {
       cache: "no-store",

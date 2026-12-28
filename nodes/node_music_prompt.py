@@ -23,6 +23,7 @@ from ._ai_prompt_helpers import (
     as_text,
     reasoning_only,
     strip_reasoning,
+    use_model_input,
     word_count,
 )
 from ._music_prompt_helpers import (
@@ -39,14 +40,12 @@ from ._music_prompt_helpers import (
 # The SHARED loader and the SHARED one-entry cache. Importing rather than
 # copying is the one architectural rule of this node: these took twenty-odd
 # documented fixes on the sibling and a second copy would drift.
-from .node_ai_prompt import _load_clip, _release_clip, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
+from .node_ai_prompt import _CLIP_CACHE, _NEEDED_WIRED, _load_clip, _release_clip, forget_with, generate_text, mtp_kwargs, repeat_generation, reset_generation_runtime
 
-_NEEDED = (
-    "  Put a language model in your ComfyUI/models/text_encoders folder and\n"
-    "  pick it from the gear on the node. This node only reads and writes\n"
-    "  words, so it does NOT need a vision model. The one both formulas were\n"
-    "  measured on is qwen3.5_4b_int8_convrot.safetensors:\n"
-    "  https://huggingface.co/Comfy-Org/Qwen3.5-4B_ComfyUI/tree/main"
+_NEEDED = (  # FLOYO: names a model Floyo has, see node_ai_prompt.py
+    "  Pick a language model from the gear on the node, for example\n"
+    "  qwen3.5_9b_int8_convrot.safetensors. This node only reads and writes\n"
+    "  words, so it does NOT need a vision model."
 )
 
 
@@ -54,13 +53,14 @@ class PixaromaMusicPrompt:
     # Generations completed in the CURRENT execution. On the class as well as in
     # run(), so _ask can never raise AttributeError if it is ever reached first.
     _passes = 0
+    _picked = ""  # FLOYO: the model picked on the node, for the error message
 
     DESCRIPTION = (
         "Turns one idea into the two pieces of writing a music model needs: a caption "
         "describing how the song should SOUND, and the lyrics that get sung. Wire both "
         "straight into MiniMax Music 3, and the duration output into its max_duration, "
         "so the song is given exactly the time the words were written for.\n\n"
-        "It runs a language model you already have, on your own machine, twice on one "
+        "It runs a language model on Floyo, twice on one "   # FLOYO: not an own machine
         "load. The wording of both instructions is built in and was measured rather "
         "than guessed, so there is no formula to write: you type the idea and set the "
         "length, and the controls do the rest.\n\n"
@@ -104,7 +104,9 @@ class PixaromaMusicPrompt:
                     },
                 ),
             },
-            "hidden": {"MusicPromptState": ("STRING", {"default": "{}"})},
+            "hidden": {"MusicPromptState": ("STRING", {"default": "{}"}),
+                       # the model picked on the node, as its own input (js/shared/model_input.mjs)
+                       "clip_name": ("STRING", {"default": ""})},
         }
 
     # duration is a FLOAT because that is what MiniMaxMusic3TextEncode's
@@ -178,7 +180,8 @@ class PixaromaMusicPrompt:
                 raise
             raise RuntimeError(
                 "[Pixaroma] Music Prompt: \"%s\" is not a language model - it "
-                "cannot write text.\n%s" % (model_name or "the wired model", _NEEDED)
+                "cannot write text.\n%s" % ((self._picked, _NEEDED) if self._picked else
+                                            ("the model on the clip wire", _NEEDED_WIRED % "qwen3.5_9b_int8_convrot.safetensors"))
             ) from e
 
         raw = clip.decode(generated_ids)
@@ -189,13 +192,13 @@ class PixaromaMusicPrompt:
         # not reason.
         return strip_reasoning(raw), reasoning_only(raw)
 
-    def run(self, clip=None, text=None, MusicPromptState="{}"):
+    def run(self, clip=None, text=None, MusicPromptState="{}", clip_name=""):
         started = time.time()
         # ComfyUI reuses this object across runs, so the pass counter is reset
         # here rather than in __init__ - a value left over from the last run
         # would make the FIRST generation pay for a reset it does not need.
         self._passes = 0
-        st = parse_state(MusicPromptState)
+        st = use_model_input(parse_state(MusicPromptState), clip_name)
 
         wired = as_text(text)
         has_clip = clip is not None
@@ -234,12 +237,14 @@ class PixaromaMusicPrompt:
             clip = _load_clip(
                 st["model"], st["clip_type"], label="Music Prompt", needed=_NEEDED
             )
+            forget_with(self, _CLIP_CACHE)  # FLOYO
             own_clip = True
 
         model_name = (
             getattr(getattr(clip, "tokenizer", None), "clip_name", "")
             or (st["model"] if own_clip else "")
         )
+        self._picked = st["model"] if own_clip else ""
 
         # CAPTION FIRST, and the lyrics then see it. Measured: the caption alone
         # loses the subject (a song "about love" whose lyrics never say love,

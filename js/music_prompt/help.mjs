@@ -18,9 +18,9 @@ registerNodeHelp(CLASS, {
         + "describes how the song should SOUND: the genre, the tempo, the key, "
         + "what the voice is like and which instruments play. The lyrics are the "
         + "words that actually get sung.\n\n"
-        + "This node writes both from one idea. It runs a language model you "
-        + "already have, on your own machine, twice on a single load: once for "
-        + "the caption and once for the lyrics. Nothing is sent anywhere.\n\n"
+        + "This node writes both from one idea. It runs a language model on "
+        + "Floyo, twice on a single load: once for "   // FLOYO: here and below, no own machine, model folder or own sets
+        + "the caption and once for the lyrics.\n\n"
         + "Wire `caption` and `lyrics` straight into MiniMax Music 3 Text Encode, and "
         + "`duration` into its `max_duration`. That last wire means you set the length "
         + "ONCE, here, where the words are written for it.",
@@ -28,10 +28,11 @@ registerNodeHelp(CLASS, {
     {
       heading: "Getting started",
       bullets: [
-        "Put a language model in your ComfyUI/models/text_encoders folder. This "
-        + "node only reads and writes words, so it does NOT need a vision model.",
-        "Press the gear on the node and pick it. Both formulas were measured on "
-        + "qwen3.5_4b_int8_convrot.",
+        "Press the gear on the node and pick a language model, for example "
+        + "qwen3.5_9b_int8_convrot. This node only reads and writes words, so it does "
+        + "NOT need a vision model.",
+        "Both formulas were measured on qwen3.5_4b_int8_convrot, a smaller model of "
+        + "the same family.",
         "Type your idea in plain words, like a slow acoustic song about coming "
         + "home in the rain.",
         "Set the length, then press Generate.",
@@ -104,26 +105,17 @@ registerNodeHelp(CLASS, {
         + "A set also remembers which language model it was measured on. If you "
         + "have that model it is chosen for you; if you do not, the line under "
         + "the picker says so in amber and your own model is left alone, so a "
-        + "set from somebody else's machine can never point this node at "
+        + "set can never point this node at "
         + "something that is not there. A model on the clip wire always wins.",
       defs: [
-        ["The set picker", "Every set you have. An orange dot ships with "
-          + "Pixaroma, a grey one is yours. Picking one copies its wording, its "
+        ["The set picker", "Picking a set copies its wording, its "
           + "numbers AND its model onto the node, so this is also how you go "
           + "back after changing something."],
         ["Edit", "Opens that instruction in a full screen box. It starts from "
           + "whatever the node is using now, so you can change a line rather "
           + "than write from nothing. Save it back unchanged and the node keeps "
-          + "following the built-in one."],
-        ["Save as", "Keeps the current wording and numbers under a name of your "
-          + "own. It suggests `(mine)` on the end when you started from the "
-          + "shipped set. After changing one of your own sets, its name is "
-          + "already filled in: press Enter to update it, or type a new name to "
-          + "keep both. Typing the name of another set of yours asks before "
-          + "replacing it. Your sets live in one file in your ComfyUI user "
-          + "folder, so a reinstall of the node does not touch them."],
-        ["Delete", "Removes one of yours. The set that ships with Pixaroma "
-          + "cannot be deleted or overwritten, so there is always a way back."],
+          + "following the built-in one. Your wording is kept in your workflow: "
+          + "sets of your own cannot be saved on Floyo yet."],
         ["temp", "How much the model improvises. The caption wants a low number "
           + "so it states facts; the lyrics want a high one or every song rhymes "
           + "the same way."],

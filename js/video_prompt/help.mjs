@@ -1,10 +1,12 @@
 // Video Prompt Pixaroma - help. Convention #16: registering this is what
 // makes the orange ? appear in the node selection toolbar and gives the node a
 // page in the Help browser. Written for an artist, not a programmer.
+//
+// FLOYO: the parts about an own machine, a model folder, downloads and changing the formulas are rewritten or left out.
 
 export const VIDEO_PROMPT_HELP = {
   title: "Video Prompt Pixaroma",
-  tagline: "Write a MiniMax H3 video prompt on your own machine, in one node.",
+  tagline: "Write a MiniMax H3 video prompt in one node.",
   sections: [
     {
       heading: "What it does",
@@ -16,13 +18,10 @@ export const VIDEO_PROMPT_HELP = {
         "This node does it for you. You type your idea in plain words, choose how " +
         "long the video should be, and press Generate. It hands back a finished H3 " +
         "prompt, plus the frame count to render it at.\n\n" +
-        "It runs entirely on your own machine, using a vision language model that " +
-        "sits in your ComfyUI models folder. No account, no key, nothing sent " +
-        "anywhere. You download that model once and it is about 5 to 10 GB, so if " +
-        "you have never installed one, start with What you need installed below.\n\n" +
-        "It comes ready for MiniMax H3, and the wording it follows is yours to " +
-        "change. You can rewrite any of it, or switch our length instructions off " +
-        "entirely and use your own, for any video model you like.",
+        "It uses a vision language model that runs on Floyo, as a part of your " +
+        "workflow. There is nothing to install, and one is picked already.\n\n" +
+        "It comes ready for MiniMax H3. For another video model you can switch our " +
+        "length instructions off in the settings and choose how its frames are counted.",
     },
     {
       heading: "It changes what it writes based on what you wire in",
@@ -85,7 +84,7 @@ export const VIDEO_PROMPT_HELP = {
         ["Expand", "Opens your idea in a full-screen box, for when it is longer than the space on the node. Save keeps what you typed, Cancel and Escape throw it away."],
         ["Free VRAM", "A switch, not a button. Off while you are only writing prompts, so generating again is instant. Turn it on when this node sits in the same workflow as your video model: the language model is unloaded as soon as the prompt is written, handing the memory over to the video. Your prompt is already finished by then, so nothing is lost. On one machine this freed about 17 GB. It greys out and does nothing when a Load CLIP node is wired in, because that model belongs to the loader and may be shared."],
         ["The seed chip", "Click F or R to switch between Fixed, which gives the same prompt every time, and Random, which gives a fresh one on every run. In Fixed you can click the number and type a seed of your own. In Random the number just shows what the last run happened to use."],
-        ["The gear", "Opens the settings, where the formulas and the length instructions live."],
+        ["The gear", "Opens the settings: the model, the numbers for the writing, and the video model."],
       ],
       body:
         "Generate and Re-roll queue the WHOLE workflow, exactly like pressing Run. " +
@@ -118,48 +117,31 @@ export const VIDEO_PROMPT_HELP = {
     {
       heading: "Settings",
       body:
-        "An edit takes effect on the very next Run. There is nothing to reload and " +
-        "no restart. Because the node cannot know in advance which formula a run " +
-        "will use, editing any of them makes every one of these nodes write a fresh " +
-        "prompt next time rather than reusing the last one.\n\n" +
-        "Your edits are kept outside the plugin folder, so updating Pixaroma never " +
-        "overwrites them, and Reset always brings the shipped version back.",
+        "A change takes effect on the very next Run. The formulas and the length " +
+        "instructions come with the node and are the same for everybody.",
       defs: [
         ["Model", "Which vision model to use. Leave it alone and the node finds one for you. Files that cannot see a picture are greyed out in the list."],
         ["Temperature and Max length", "0.3 is what these formulas were measured at. Higher makes the model start copying the example wording out of the formula itself."],
-        ["Formulas", "One for each of the three cases. The pencil edits it, the arrow puts the shipped one back. The number is its length in characters, which is worth watching: these get worse past about 12,000."],
-        ["Duration tiers", "The length instructions, per mode. Pick which mode you are editing at the top of that section."],
         ["Video model", "What the frames output has to satisfy. MiniMax H3, Wan, Hunyuan, LTX, or no snapping at all, with the numbers editable underneath for anything not listed."],
         ["Add the length instructions", "On by default. Turn it off to use your own wording without our length guidance being appended. The durations still set the frames and seconds outputs either way. In first and last frame mode the alignment line is kept even with this off, because the formula tells the model to copy it and it has to name your chosen duration."],
         ["Hint when 5s meets a speaking idea", "Turns the 5 second nudge off if you find it in the way. 8 and 10 seconds are still the surest for talking."],
         ["Faster writing (MTP)", "On by default. A model that ships MTP weights (Qwen3.5 files) writes a few words ahead, which is faster; other models ignore it. Turn it off if a run stops with a CUDA error such as \"illegal memory access\": the same as the mtp setting on ComfyUI's Generate Text node."],
-        ["Export, Import, Reset all", "Export writes every formula and tier to one file. Import reads one back, which is how you move your wording to another machine or take somebody else's. Reset all puts every shipped formula and tier back."],
       ],
     },
     {
-      heading: "What you need installed",
+      heading: "Which model it uses",
       body:
-        "One vision language model, in your ComfyUI/models/text_encoders folder. " +
+        "One of the vision language models Floyo has. " +
         "It has to be a VISION model, because the first-frame modes need to " +
         "actually see the picture. A text-only model will load and then quietly " +
         "ignore your images.\n\n" +
-        "You do not have to choose one. If the model named in the settings is not " +
-        "on your machine, the node picks the best vision model it can find and " +
-        "tells you in the console which one it used.",
+        "You do not have to choose one. If a workflow names a model that is not in " +
+        "the list, the node uses another vision model, and the settings say so.",
       defs: [
-        ["The one everything was measured against",
-         "`qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors`, 10 GB. Every formula and every duration in this node was written and tested against it. Best choice for a 12 GB card or better. Take it from the `comfyui` folder of that repo, not the root: the root holds the raw model, which ComfyUI cannot load as a text encoder."],
-        ["For an 8 GB card",
-         "`qwen3-vl-4b-heretic_fp8_e4m3fn.safetensors`, 4.8 GB, at the root of the 4B repo. It works, and it follows the formulas less closely, so expect to trim its output or re-roll more often."],
-        ["If you would rather not use an uncensored build",
-         "Comfy-Org publishes plain Qwen3-VL text encoders. They follow the formulas fine; they just refuse more often on anything spicy."],
-        ["Where the file goes",
-         "`ComfyUI/models/text_encoders`. Then pick it from the gear on the node, or leave it and the node will find it by itself."],
-      ],
-      links: [
-        ["Qwen3-VL 8B Heretic, ComfyUI files (the tested one)", "https://huggingface.co/DreamFast/Qwen3-VL-8B-Heretic-1.3.0/tree/main/comfyui"],
-        ["Qwen3-VL 4B Heretic for ComfyUI", "https://huggingface.co/DreamFast/Qwen3-VL-4b-Heretic-ComfyUI/tree/main"],
-        ["Qwen3-VL text encoders from Comfy-Org", "https://huggingface.co/Comfy-Org/Qwen3-VL/tree/main/text_encoders"],
+        ["The one it starts with",
+         "`qwen3vl_8b_int8_convrot.safetensors`. The formulas and the durations were written and tested on another build of the same Qwen3-VL 8B."],
+        ["A smaller one",
+         "`qwen3vl_4b_fp8_scaled.safetensors`. It is quicker, and it follows the formulas less closely, so expect to trim its output or re-roll more often."],
       ],
     },
     {

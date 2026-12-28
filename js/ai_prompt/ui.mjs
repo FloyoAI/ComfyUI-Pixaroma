@@ -26,6 +26,7 @@ import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 // Safe: settings.mjs does not import this file, so there is no cycle.
 import { askName } from "./settings.mjs";
+import { floyoQueueRun } from "../shared/floyo.mjs";
 // The @tag / *category / #list layer, shared with Prompt Pixaroma so the two nodes
 // read the SAME library and colour it the same way (prompt.md #24/#25 - wildCat and
 // listOf must stay the single source of "is this live").
@@ -649,7 +650,7 @@ export function buildFace(node, openPanel, openIdeaEditor) {
       renderFace(node);
       notifyGraphChanged();
     }
-    app.queuePrompt?.(0, 1);
+    if (!floyoQueueRun()) app.queuePrompt?.(0, 1); // FLOYO: so the text comes back to the node
   });
 
   copy.addEventListener("click", async () => {
@@ -665,7 +666,7 @@ export function buildFace(node, openPanel, openIdeaEditor) {
     notifyGraphChanged();
   });
 
-  generate.addEventListener("click", () => app.queuePrompt?.(0, 1));
+  generate.addEventListener("click", () => { if (!floyoQueueRun()) app.queuePrompt?.(0, 1); }); // FLOYO: as above
 
   // Measure from the WRAPPER, not the textarea: the textarea is now inset inside it,
   // so its top is a couple of pixels off and the drag would creep.

@@ -28,6 +28,7 @@ from .nodes._save_text_helpers import (
     normalize_txt_name as _st_normalize_txt_name,
 )
 from .nodes._prompt_reader_helpers import read_prompt_from_image, read_prompt_from_chunks, resolve_input_image_name
+from .nodes._readable_text import write_readable_text
 from .nodes import _video_prompt_helpers as _vp
 from .nodes import _ai_prompt_presets as _aip
 from .nodes import _prompt_presets_helpers as _pph
@@ -463,6 +464,22 @@ def _read_pixaroma_version():
         except Exception:
             pass
     return version
+
+
+# Not a route: ComfyUI calls this with every Run it receives, before it checks it. The finished text of our prompt
+# nodes goes in beside their hidden state, so other tools can read it in the saved picture (nodes/_readable_text.py).
+def _readable_prompt_text(json_data):
+    try:
+        write_readable_text(json_data.get("prompt"), running=True)
+    except Exception as e:
+        print("[Pixaroma] prompt text for other tools skipped: %s" % e)
+    return json_data
+
+
+try:
+    PromptServer.instance.add_on_prompt_handler(_readable_prompt_text)
+except Exception as e:   # a host without this hook: our own savers still write the text
+    print("[Pixaroma] no prompt hook in this ComfyUI: %s" % e)
 
 
 @PromptServer.instance.routes.get("/pixaroma/api/version")
@@ -4284,7 +4301,7 @@ def _vp_no_store():
     return {"Cache-Control": "no-store"}
 
 
-# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/video_prompt/formulas")
+@PromptServer.instance.routes.get("/pixaroma/api/video_prompt/formulas")
 async def api_video_prompt_formulas(request):
     """Everything the settings panel needs, in one request.
 
@@ -4307,15 +4324,8 @@ async def api_video_prompt_formulas(request):
             out["modes"][mode] = {
                 "formula": "", "chars": 0, "edited": False, "durations": [],
             }
-    try:
-        out["models"] = list(folder_paths.get_filename_list("text_encoders"))
-        out["sizes"] = _text_encoder_sizes(out["models"])
-    except Exception:
-        # A scan failure is not an empty folder - saying [] would make the panel
-        # claim the user has no text encoders at all.
-        out["models"] = []
-        out["sizes"] = {}
-        out["models_error"] = True
+    # FLOYO: the panel takes the models from ComfyUI's own Load CLIP list (floyoModelList in js/shared/floyo.mjs),
+    # which holds what this team may use.
     return web.json_response(out, headers=_vp_no_store())
 
 
@@ -4429,7 +4439,7 @@ def _text_encoder_sizes(names):
     return out
 
 
-# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/models")
+# FLOYO-DISABLED (the panel uses ComfyUI's own Load CLIP list): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/models")
 async def api_ai_prompt_models(request):
     """The text encoders on disk, for the node's model picker.
 
@@ -4454,7 +4464,7 @@ async def api_ai_prompt_models(request):
         )
 
 
-# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/presets")
+@PromptServer.instance.routes.get("/pixaroma/api/ai_prompt/presets")
 async def api_ai_prompt_presets(request):
     """The shipped presets and the user's own, re-read every time.
 
@@ -4471,8 +4481,9 @@ async def api_ai_prompt_presets(request):
         return web.json_response(
             {
                 "shipped": _aip.load_shipped(),
-                "user": _aip.load_user(),
-                "userError": not _aip.user_readable(),
+                # FLOYO: many teams share this server, so nobody's own presets are kept or read here.
+                "user": [],
+                "userError": False,
             },
             headers=_vp_no_store(),
         )
@@ -4518,18 +4529,18 @@ async def api_ai_prompt_preset_delete(request):
 # The save is JSON only (a cross-origin form cannot send it, registry-compliance.md
 # 2c / 4e.3) and carries the rev the browser started from: a stale tab is refused
 # with conflict=true instead of undoing another tab's edits.
-# FLOYO-DISABLED (node not on Floyo yet): @PromptServer.instance.routes.get("/pixaroma/api/prompt_presets")
+@PromptServer.instance.routes.get("/pixaroma/api/prompt_presets")
 async def api_prompt_presets(request):
     try:
-        user, ok = _pph.read_user_checked()
-        return web.json_response({"ours": _pph.load_ours(), "user": user, "userError": not ok},
+        # FLOYO: many teams share this server, so nobody's own presets are kept or read here.
+        return web.json_response({"ours": _pph.load_ours(), "user": _pph.empty_user(), "userError": False},
                                  headers=_vp_no_store())
     except Exception as e:
         return web.json_response({"ours": {"categories": [], "presets": []}, "user": _pph.empty_user(),
                                   "userError": True, "error": str(e)}, headers=_vp_no_store())
 
 
-# FLOYO-DISABLED (node not on Floyo yet): @PromptServer.instance.routes.post("/pixaroma/api/prompt_presets/save")
+# FLOYO-DISABLED (shared multi-team server): @PromptServer.instance.routes.post("/pixaroma/api/prompt_presets/save")
 async def api_prompt_presets_save(request):
     if request.content_type != "application/json":
         return web.json_response({"ok": False, "message": "send JSON"}, status=415, headers=_vp_no_store())
@@ -4823,18 +4834,16 @@ async def api_save_text_write(request):
 #
 # The shipped set is GENERATED from the formulas module at request time, so
 # there is no second copy of the wording anywhere to drift.
-# FLOYO-DISABLED (node not offered on Floyo): @PromptServer.instance.routes.get("/pixaroma/api/music_prompt/presets")
+@PromptServer.instance.routes.get("/pixaroma/api/music_prompt/presets")
 async def api_music_prompt_presets(request):
     try:
         from .nodes import _music_prompt_presets as mps
         return web.json_response(
             {
                 "shipped": mps.shipped(),
-                "user": mps.load_user(),
-                # The file exists and could not be understood. An empty library
-                # and an unreadable one must NEVER look the same: in the second
-                # case the user still HAS sets, and saving would destroy them.
-                "userError": not mps.user_readable(),
+                # FLOYO: many teams share this server, so nobody's own sets are kept or read here.
+                "user": [],
+                "userError": False,
             },
             headers=_vp_no_store(),
         )

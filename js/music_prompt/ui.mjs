@@ -38,6 +38,7 @@ import { installResizeFloor } from "../shared/resize_floor.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import { textSize, onTextSizeChange } from "../shared/text_size.mjs";
 import { followSpellcheck } from "../shared/spellcheck.mjs";
+import { floyoQueueRun } from "../shared/floyo.mjs";
 import {
   IDEA_SHARE_DEFAULT,
   IDEA_SHARE_MAX,
@@ -659,7 +660,7 @@ export function buildFace(node, openPanel, openIdeaEditor) {
       writeState(node, { seed: rollSeed() });
       renderFace(node);
     }
-    app.queuePrompt?.(0, 1);
+    if (!floyoQueueRun()) app.queuePrompt?.(0, 1); // FLOYO: so the text comes back to the node
   });
   const copy = el("button", "pix-mp-btn", "Copy");
   copy.title = "Copy whichever of the two you are looking at";
@@ -681,7 +682,7 @@ export function buildFace(node, openPanel, openIdeaEditor) {
     + "part while you are writing, or every press renders a song too.";
   gen.addEventListener("click", (e) => {
     e.stopPropagation();
-    app.queuePrompt?.(0, 1);
+    if (!floyoQueueRun()) app.queuePrompt?.(0, 1); // FLOYO: so the text comes back to the node
   });
   acts.append(reroll, copy, vram, el("span", "pix-mp-spacer"), gen);
   inner.appendChild(acts);

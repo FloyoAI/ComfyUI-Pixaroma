@@ -21,6 +21,7 @@ import { installResizeFloor } from "../shared/resize_floor.mjs";
 import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 // The themed seed question (no cycle: ai_prompt never imports video_prompt).
 import { askName } from "../ai_prompt/settings.mjs";
+import { floyoQueueRun } from "../shared/floyo.mjs";
 import { textSize } from "../shared/text_size.mjs";
 import { followSpellcheck } from "../shared/spellcheck.mjs";
 import {
@@ -523,7 +524,7 @@ export function buildFace(node, openPanel) {
     e.stopPropagation();
     writeState(node, { seed: rollSeed() });
     renderFace(node);
-    app.queuePrompt?.(0, 1);
+    if (!floyoQueueRun()) app.queuePrompt?.(0, 1); // FLOYO: so the text comes back to the node
   });
   const copy = el("button", "pix-vp-btn", "Copy");
   copy.title = "Copy the finished prompt to the clipboard";
@@ -552,7 +553,7 @@ export function buildFace(node, openPanel) {
     + "renders a video too.";
   gen.addEventListener("click", (e) => {
     e.stopPropagation();
-    app.queuePrompt?.(0, 1);
+    if (!floyoQueueRun()) app.queuePrompt?.(0, 1); // FLOYO: so the text comes back to the node
   });
   actions.append(reroll, copy, vram, spacer, gen);
 

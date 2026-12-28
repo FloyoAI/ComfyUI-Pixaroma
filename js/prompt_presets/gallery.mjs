@@ -4,6 +4,7 @@
 // (graph-undo-guard.md). Editing, templates, import / export: gallery_edit.mjs.
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
+import { FLOYO_SHARED_SERVER, floyoFrameOnTop } from "../shared/floyo.mjs";
 import { pixConfirm } from "../shared/confirm_dialog.mjs";
 import {
   loadLibrary, onLibraryChange, categories, presetsOf, category, findPreset, allPresets, pictureUrl, worksOn, weakOn, isListCat,
@@ -56,6 +57,7 @@ export function openGallery(node, { select, note = "", cat = "", focusId = "" } 
     <div class="pix-pgal-undo" hidden><span></span><button>Undo</button></div>
   </div>`;
   document.body.appendChild(back);
+  floyoFrameOnTop(back); // FLOYO: above Floyo's sidebar and Run bar
   g.back = back;
   g.render = () => renderAll(g);
   g.win = back.querySelector(".pix-pgal-win");
@@ -207,6 +209,7 @@ async function catAction(g, c, a) {
 }
 
 function catMenu(g, c, anchor, at) {
+  if (FLOYO_SHARED_SERVER) return; // FLOYO: the menu only changes your own presets file
   const mine = c.src === "mine";
   const items = [];
   if (g.cat !== c.id || g.q) items.push({ label: "Open", run: () => catAction(g, c, "open") });
@@ -401,6 +404,7 @@ function cardMenu(g, p, anchor, at = null) {
         ? { label: `Show category "${p.catName}"`, run: () => withUndo(g, `"${p.catName}" shown again.`, () => setHidden(["cat:" + p.cat], false)) }
         : { label: "Hide", run: () => withUndo(g, `"${p.name}" hidden. It is under Hidden on the left.`, () => setHidden([p.id], true)) },
   ];
+  if (FLOYO_SHARED_SERVER) items.length = 2; // FLOYO: the rest changes your own presets file
   if (p.src === "edited" && !p.orphan) {
     items.push({ label: "Back to original", run: () => withUndo(g, "Back to our original.", () => saveUser((u) => { u.presets = u.presets.filter((x) => x.replaces !== p.id); })) });
   }
