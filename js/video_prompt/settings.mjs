@@ -258,7 +258,7 @@ function openPop(anchor, values, current, onPick, opts) {
       // **kwargs, so image= is accepted and ignored, .generate exists, and
       // the node writes a lovely first-frame prompt for a picture the model
       // never saw. Marked, never blocked: a renamed VL file is legitimate.
-      const vision = looksVision(v);
+      const vision = !opts?.models || looksVision(v); // FLOYO: only in the list of models, not for modes and frame counts
       const row = el("div", (v === current ? "is-on" : "") +
                             (vision ? "" : " is-blind"));
       // The name gets its OWN span so the row can be a flex line: the name
@@ -635,7 +635,7 @@ function renderPanel(node, body) {
     pick.addEventListener("click", (e) => {
       e.stopPropagation();
       openPop(pick, models, st.model, (v) => set({ model: v }),
-              { filterFrom: 2, sizes: DATA.sizes });
+              { filterFrom: 2, sizes: DATA.sizes, models: true });
     });
   }
   body.appendChild(pick);

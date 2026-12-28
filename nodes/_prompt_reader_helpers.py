@@ -1171,6 +1171,10 @@ def _walk_for_text(
 
     # Show Text hands its `source` on unchanged.
     if cls == "PixaromaShowText":
+        saved = inputs.get("value")   # FLOYO: a picture made since 1.4.289 holds the finished text
+        if isinstance(saved, str) and saved.strip():
+            captured.append(saved.strip())
+            return
         link = inputs.get("source")
         if isinstance(link, list) and len(link) >= 1:
             _walk_for_text(link[0], nodes, captured, visited, depth + 1,
@@ -1181,12 +1185,16 @@ def _walk_for_text(
     # is not known exactly (a node from another pack), Prompt, a Join and Find and Replace go on to the walk below,
     # which shows the pieces it can read, as before; the others keep nothing that walk could read, so they give the
     # best the Civitai walker finds.
+    if cls == "PixaromaPromptEach" and origin_slot in (1, 2):   # FLOYO: its two numbers are not the prompt
+        visited.discard(sid)   # the prompt itself may still come from output 0
+        return
     if cls in _REBUILT_TEXT_CLASSES:
         text = _rebuilt_text(nodes, sid, node, origin_slot, cls not in _REBUILT_TEXT_WALK_ON)
         if text:
             captured.append(text)
-        # FLOYO: on the page the text wired into Prompt Each is shown for an older picture, as before 1.4.289.
-        if text or cls not in _REBUILT_TEXT_WALK_ON and not (cls == "PixaromaPromptEach" and getattr(_chasing, "off", False)):
+        # FLOYO: Prompt Each that made several prompts gives the text wired into it, on the page and in a run, as before
+        # 1.4.289. A run would otherwise send "no positive prompt was found" on as the prompt.
+        if text or cls not in _REBUILT_TEXT_WALK_ON and cls != "PixaromaPromptEach":
             return
 
     # Prompt Pixaroma: the typed prompt (with @tags already expanded) lives in

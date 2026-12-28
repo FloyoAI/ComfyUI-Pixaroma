@@ -103,8 +103,8 @@ export const VIDEO_PROMPT_HELP = {
         "It cannot give you the finished prompt, and nothing can: ComfyUI saves the " +
         "workflow as it was submitted, and at that moment the model had not written " +
         "anything yet. The idea is the part worth keeping anyway, since it is what " +
-        "you would type again. If you want the finished prompt stored with the " +
-        "render, wire the text output into a Save Image or Save Video node.",
+        "you would type again. If you want to keep the finished prompt, wire the text " + // FLOYO: the savers do not store it
+        "output into Save Text Pixaroma, which saves it as a .txt file, or press Copy.",
     },
     {
       heading: "What comes out",

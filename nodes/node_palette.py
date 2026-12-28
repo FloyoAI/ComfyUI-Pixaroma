@@ -94,6 +94,14 @@ class PixaromaPalette:
     OUTPUT_NODE = True
     CATEGORY = "👑 Pixaroma/🖼️ Image"
 
+    @staticmethod
+    def _keep_alpha(image, done):
+        """FLOYO: the new colors, with the transparency the picture came with."""
+        import torch
+
+        out = torch.from_numpy(done)
+        return torch.cat((out, image[..., 3:4].detach().cpu().float()), -1) if image.shape[-1] == 4 else out
+
     def run(self, image, colors=None, mask=None, PaletteState="{}"):
         import numpy as np
         import torch
@@ -117,7 +125,7 @@ class PixaromaPalette:
                 # flat art (a logo) or a photo: one answer for the whole batch, so a video does not flicker
                 plan["art"] = float(np.mean([P._settled(f).mean() for f in frames])) >= P.FLAT_ART
                 done = self._paint(frames, area, P.change_colors, plan)
-                out = torch.from_numpy(done)
+                out = self._keep_alpha(image, done)
                 found = P.find_palette(self._tall(done, area), st["count"])
         else:
             hexes = P.parse_hex_list(colors if colors is not None else st["text"])
@@ -128,7 +136,7 @@ class PixaromaPalette:
             if st["strength"] > 0:
                 paint = P.lock_flat if st["look"] == "flat" else P.lock_shaded
                 done = self._paint(frames, area, paint, P.lock_plan(tall, hexes), st["strength"] / 100.0)
-                out, tall = torch.from_numpy(done), self._tall(done, area)
+                out, tall = self._keep_alpha(image, done), self._tall(done, area)
             found = [{"hex": x, "rgb": [int(x[i:i + 2], 16) for i in (1, 3, 5)], "share": s}
                      for x, s in zip(hexes, P.lock_shares(tall, hexes))]
         for colors_of in (found, shown or []):
