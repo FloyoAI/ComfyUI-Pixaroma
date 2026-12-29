@@ -271,7 +271,8 @@ _RUNTIME_TEXT_NODES = frozenset({
 # tracks `origin_slot` (the upstream output slot index of the link tuple that
 # led here): row = origin_slot + 1, then follow a_r or b_r based on active.
 _SWITCH_SOURCE_CLASS = "PixaromaSwitchSource"
-_TEXT_PER_OUTPUT = frozenset({_SWITCH_SOURCE_CLASS, _DROPDOWN_CLASS, "PixaromaSubjectBackground"})   # FLOYO: 16 outputs at most
+# FLOYO: nodes whose outputs carry different texts, 16 outputs at most
+_TEXT_PER_OUTPUT = frozenset({_SWITCH_SOURCE_CLASS, _DROPDOWN_CLASS, "PixaromaSubjectBackground", "PixaromaPromptPresets"})
 
 _MAX_WALK_DEPTH = 24
 # Chase depth caps how many PixaromaPromptReader hops we follow when an image
