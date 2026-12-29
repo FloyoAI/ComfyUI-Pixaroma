@@ -1013,11 +1013,14 @@ def _walk_for_text(
     if depth > _MAX_WALK_DEPTH:
         return
     sid = str(node_id)
-    if sid in visited:
-        return
-    visited.add(sid)
-
     node = nodes.get(sid)
+    # FLOYO: each row of a Switch Source leads to its own text, so a row counts as visited, not the whole node.
+    by_row = isinstance(node, dict) and node.get("class_type") == _SWITCH_SOURCE_CLASS
+    seen = f"{sid}:{origin_slot}" if by_row else sid
+    if seen in visited:
+        return
+    visited.add(seen)
+
     if not isinstance(node, dict):
         return
 
