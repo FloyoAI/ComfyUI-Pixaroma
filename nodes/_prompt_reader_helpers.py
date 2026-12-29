@@ -271,6 +271,7 @@ _RUNTIME_TEXT_NODES = frozenset({
 # tracks `origin_slot` (the upstream output slot index of the link tuple that
 # led here): row = origin_slot + 1, then follow a_r or b_r based on active.
 _SWITCH_SOURCE_CLASS = "PixaromaSwitchSource"
+_TEXT_PER_OUTPUT = frozenset({_SWITCH_SOURCE_CLASS, _DROPDOWN_CLASS, "PixaromaSubjectBackground"})   # FLOYO: 16 outputs at most
 
 _MAX_WALK_DEPTH = 24
 # Chase depth caps how many PixaromaPromptReader hops we follow when an image
@@ -1014,9 +1015,11 @@ def _walk_for_text(
         return
     sid = str(node_id)
     node = nodes.get(sid)
-    # FLOYO: each row of a Switch Source leads to its own text, so a row counts as visited, not the whole node.
-    by_row = isinstance(node, dict) and node.get("class_type") == _SWITCH_SOURCE_CLASS
-    seen = f"{sid}:{origin_slot}" if by_row else sid
+    # FLOYO: the outputs of these nodes carry different texts, so an output counts as visited, not the whole node. Only a
+    # real output number: every visit reads the node's state again, and a request can name any number.
+    kind = node.get("class_type") if isinstance(node, dict) else None
+    own_text = isinstance(kind, str) and kind in _TEXT_PER_OUTPUT and type(origin_slot) is int and 0 <= origin_slot < 16
+    seen = f"{sid}:{origin_slot}" if own_text else sid
     if seen in visited:
         return
     visited.add(seen)
