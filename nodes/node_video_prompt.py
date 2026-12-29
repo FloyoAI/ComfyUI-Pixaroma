@@ -27,7 +27,7 @@ import comfy.sd
 import comfy.utils
 import folder_paths
 
-from ._ai_prompt_helpers import use_model_input
+from ._ai_prompt_helpers import reasoning_only, strip_reasoning, use_model_input
 from ._duration_helpers import frames_from_seconds
 from ._video_prompt_helpers import (
     FIRST_LAST,
@@ -506,8 +506,8 @@ class PixaromaVideoPrompt:
                 "[Pixaroma] Video Prompt: \"%s\" cannot write text - it is "
                 "not a language model.\n" % model_name + (_NEEDED if clip is None else _NEEDED_WIRED % "qwen3vl_8b_int8_convrot.safetensors")
             ) from e
-        text = model.decode(generated)
-        text = text.strip() if isinstance(text, str) else ""
+        answer = model.decode(generated)
+        text = strip_reasoning(answer)   # FLOYO: as in AI Prompt, the working of a model that thinks first is not the prompt
 
         frames = frames_from_seconds(
             asked_seconds, st["fps"], st["step"], st["plus"], st["min_frames"]
@@ -524,6 +524,17 @@ class PixaromaVideoPrompt:
         # node, so it is not ours to evict.
         if st["release_model"] and clip is None:
             _release_clip(model)
+
+        # FLOYO: stop here, an empty prompt would still render a video
+        if not text:
+            raise RuntimeError(
+                ("[Pixaroma] Video Prompt: \"%s\" thinks before it writes, and it used the whole Max len for that. "
+                 "There is no prompt yet.\nRaise Max len in the settings of this node, or use a model that does not "
+                 "think first, for example qwen3vl_8b_int8_convrot.safetensors."
+                 if reasoning_only(answer) else
+                 "[Pixaroma] Video Prompt: \"%s\" did not write a prompt.\nPress Re-roll to try again, or use another "
+                 "model, for example qwen3vl_8b_int8_convrot.safetensors.") % model_name
+            )
 
         return {
             "ui": {

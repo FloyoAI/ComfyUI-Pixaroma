@@ -38,7 +38,7 @@ import { deletePreset, fetchPresets, savePreset } from "./api.mjs";
 // found and fixed (ai-prompt.md 19d) - a fresh copy would very likely repeat
 // exactly that hole. There is no cycle: ai_prompt never imports music_prompt.
 // If a third consumer turns up, that is when it moves to js/shared.
-import { askConfirm, askName, openEditor, sayIt } from "../ai_prompt/settings.mjs";
+import { askConfirm, askName, hasModelFile, openEditor, sayIt } from "../ai_prompt/settings.mjs";
 import { followNode, getNodeScreenRect, makeDraggable, placeBeside } from "../shared/node_panel.mjs";
 import { formatModelSize } from "../shared/utils.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
@@ -568,7 +568,7 @@ function buildFormulaSet(node, body) {
     const values = allSets().map((s) => ({
       value: s.name,
       label: s.name,
-      kind: isShipped(s) ? "shipped" : "user",
+      kind: FLOYO_SHARED_SERVER ? undefined : isShipped(s) ? "shipped" : "user", // FLOYO: no sets of your own, nothing to tell apart
       // On-disk first so a re-quantised file shows the user's own number, then
       // the size RECORDED with the set - which is the one that matters when the
       // model is not downloaded yet, exactly when you want to know.
@@ -872,10 +872,18 @@ function renderPanel(node, body) {
   } else if (slotConnected(node, "clip")) { // FLOYO: as in AI Prompt and Video Prompt
     body.appendChild(el("div", "pix-mps-note",
       "A model is wired into the clip input, so it is used instead of this one."));
+  } else if (st.model && !hasModelFile(MODELS.models, st.model)) { // FLOYO: as in AI Prompt
+    body.appendChild(el("div", "pix-mps-note is-warn",
+      "\"" + st.model + "\" is not in the list of models. The node will stop "
+      + "with a message until you pick another one above."));
   } else {
+    // FLOYO: the model the formulas were measured on can be missing from the list
+    const own = "qwen3.5_4b_int8_convrot", near = "qwen3.5_9b_int8_convrot";
     body.appendChild(el("div", "pix-mps-note",
       "This node only reads and writes words, so it does NOT need a vision "
-      + "model. Both formulas were measured on qwen3.5_4b_int8_convrot."));
+      + "model. Both formulas were measured on " + own
+      + (hasModelFile(MODELS.models, own + ".safetensors") || !hasModelFile(MODELS.models, near + ".safetensors")
+        ? "." : ", which is not in the list. The closest one is " + near + ".")));
   }
 
   body.appendChild(el("div", "pix-mps-rule"));
